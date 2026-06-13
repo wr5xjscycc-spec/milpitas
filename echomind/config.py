@@ -17,7 +17,7 @@ class Settings(BaseSettings):
 
     llm_provider: str = "openrouter"
 
-    llm_route_teacher_summary: str = "anthropic/claude-sonnet-4-6"
-    llm_route_parent_update: str = "anthropic/claude-sonnet-4-6"
-    llm_route_concept_sequencing: str = "google/gemini-2.0-flash-exp:free"
-    llm_route_intervention_disambiguation: str = "google/gemini-2.0-flash-exp:free"
+    llm_route_teacher_summary: str = "openai/gpt-oss-120b:free"
+    llm_route_parent_update: str = "openai/gpt-oss-120b:free"
+    llm_route_concept_sequencing: str = "openai/gpt-oss-120b:free"
+    llm_route_intervention_disambiguation: str = "openai/gpt-oss-20b:free"

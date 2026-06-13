@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Generator
 
 import pytest
@@ -70,11 +70,16 @@ def redis_state(redis: FakeRedis) -> RedisState:
 def db_session() -> Generator[Session, Any, None]:
     engine = create_engine("sqlite:///:memory:", echo=False)
     Base.metadata.create_all(bind=engine)
-    session: Session = sessionmaker(bind=engine)()
+    connection = engine.connect()
+    transaction = connection.begin()
+    session: Session = sessionmaker(bind=connection)()
     try:
         yield session
     finally:
         session.close()
+        transaction.rollback()
+        connection.close()
+        engine.dispose()
 
 
 @pytest.fixture
@@ -90,7 +95,7 @@ def agent(
 
 
 def _ts(delta_seconds: int = 0) -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(timezone.utc) + timedelta(seconds=delta_seconds)
 
 
 class TestSessionRecordAssembly:
