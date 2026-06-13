@@ -27,10 +27,18 @@
 - HYGIENE: every worker uses scoped `git add <paths>`, never `git add -A` (OC-2's `-A` raced OC-3's files into its commit; harmless this time).
 - `selftrained` base_url hardcoded → make env-configurable in Phase 3.
 
-## Phase 1 — The Four Agents  ⬜
-- ⬜ OC-2 — Agent 1 (Sensor) + Agent 2 (Intervention)
-- ⬜ OC-3 — Agent 3 (Curriculum)
-- ⬜ OC-4 — Agent 4 (Memory + summaries)
+## Phase 1 — The Four Agents  ✅
+*Gate verified by orchestrator: `uv run pytest -m "not integration"` → **144 passed, 2 deselected**.
+Tagged `phase-1`. Gate caught a test-pollution bug the workers' self-reports missed (see below).*
+- ✅ OC-2 — Agent 1 (Sensor) + Agent 2 (Intervention) [+ config slug fix]
+- ✅ OC-3 — Agent 3 (Curriculum)
+- ✅ OC-4 — Agent 4 (Memory + summaries)
+- ✅ OC-3 hotfix — root-caused full-suite-only failure: test helper `_ts(delta)` ignored its arg →
+  zero session duration → `avg_session_depth_s==0.0`. Fixed helper + hardened DB fixture isolation
+  (assertion unchanged). Also committed `tests/agents/__init__.py` + final gpt-oss config slugs.
+
+**Lesson:** worker "tests pass" ran files in isolation; the bug only appeared in the full suite.
+Orchestrator full-suite gate is non-negotiable — confirmed its value here.
 
 ## Phase 2 — Orchestration + API  ⬜
 - ⬜ OC-2 — LangGraph graph + session lifecycle (real-time tick outside the graph, via Redis)
@@ -45,7 +53,13 @@
 ---
 
 ## Decisions log
-- LLM: provider router. High-stakes (teacher/parent summaries) → best Claude via OpenRouter; cheap reasoning → free OpenRouter model; self-trained slot reserved for the AMD model. Single OpenRouter key covers Claude + free models.
+- LLM routing (FINAL, verified live 2026-06-13): free-first, Claude as fallback.
+  - `CONCEPT_SEQUENCING` → `openai/gpt-oss-120b:free` (best free reasoning; clean JSON)
+  - `INTERVENTION_DISAMBIGUATION` → `openai/gpt-oss-20b:free` (low-latency)
+  - `TEACHER_SUMMARY`, `PARENT_UPDATE` → `openai/gpt-oss-120b:free` primary, **Anthropic Claude fallback**
+  - Anthropic key is a FALLBACK only (used when a free model errors/rate-limits, e.g. 429). Stored in `.env`.
+  - TODO (router enhancement, assign OC-3 post-Phase-1): add per-task **fallback chain** (primary free model → Anthropic Claude on error/429). Update config.py routing slugs to the gpt-oss values above.
+  - `selftrained` provider = the AMD-trained model (Phase 3), served via vLLM-ROCm OpenAI-compatible endpoint; wire via `LLM_SELFTRAINED_BASE_URL` env.
 - Scope: full backend incl. model setup. No frontend.
 - Real-time 3s engagement tick lives **outside** the LangGraph step-graph (Redis shared state); LangGraph owns the deliberative agents.
 
