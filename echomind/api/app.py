@@ -1,8 +1,204 @@
-from fastapi import FastAPI
+from __future__ import annotations
+
+from collections.abc import AsyncIterator, Generator
+from typing import Any
+
+from fastapi import Depends, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from echomind.config import Settings
+from echomind.db.base import ChildProfileModel, ParentUpdateModel, TeacherSummaryModel
+from echomind.db.session import get_session as _get_db_session
+from echomind.schemas.models import (
+    ChildProfile,
+    GradeResult,
+    ModalityShift,
+    ParentUpdate,
+    SignalFrame,
+    TeacherSummary,
+)
 
 app = FastAPI(title="EchoMind")
+
+
+class CreateSessionRequest(BaseModel):
+    child_id: str
+
+
+class CreateSessionResponse(BaseModel):
+    session_id: str
+
+
+async def get_runtime() -> Any:
+    cached = getattr(get_runtime, "_cached", None)
+    if cached is not None:
+        return cached
+
+    from redis.asyncio import Redis as AsyncRedis
+
+    from echomind.db.session import SessionLocal
+    from echomind.graph.runtime import SessionRuntime
+    from echomind.llm.router import LLMRouter
+
+    settings = Settings()
+    redis = AsyncRedis.from_url(settings.redis_url)
+    llm_router = LLMRouter(settings)
+    rt = SessionRuntime(
+        redis=redis,
+        db_session_factory=SessionLocal,
+        llm_router=llm_router,
+    )
+    get_runtime._cached = rt
+    return rt
+
+
+def get_db() -> Generator[Session, None, None]:
+    yield from _get_db_session()
+
+
+async def subscribe_modality(session_id: str) -> AsyncIterator[ModalityShift]:
+    from redis.asyncio import Redis as AsyncRedis
+
+    settings = Settings()
+    redis = AsyncRedis.from_url(settings.redis_url)
+    pubsub = redis.pubsub()
+    channel = f"session:{session_id}:modality"
+    await pubsub.subscribe(channel)
+
+    try:
+        async for msg in pubsub.listen():
+            if msg["type"] == "message":
+                data = msg["data"]
+                if isinstance(data, bytes):
+                    data = data.decode()
+                yield ModalityShift.model_validate_json(data)
+    finally:
+        await pubsub.unsubscribe()
+        await pubsub.close()
 
 
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.post("/sessions", response_model=CreateSessionResponse)
+async def create_session(
+    body: CreateSessionRequest,
+    runtime: Any = Depends(get_runtime),
+):
+    session_id = await runtime.start_session(body.child_id)
+    return CreateSessionResponse(session_id=session_id)
+
+
+@app.websocket("/sessions/{sid}/signals")
+async def signals_ws(
+    websocket: WebSocket,
+    sid: str,
+    runtime: Any = Depends(get_runtime),
+):
+    await websocket.accept()
+    try:
+        while True:
+            raw = await websocket.receive_json()
+            frame = SignalFrame(**raw)
+            sample = await runtime.ingest_signal(sid, frame)
+            if sample is not None:
+                await websocket.send_json(sample.model_dump(mode="json"))
+    except WebSocketDisconnect:
+        pass
+
+
+@app.websocket("/sessions/{sid}/modality")
+async def modality_ws(websocket: WebSocket, sid: str):
+    await websocket.accept()
+    try:
+        async for shift in subscribe_modality(sid):
+            await websocket.send_json(shift.model_dump(mode="json"))
+    except WebSocketDisconnect:
+        pass
+
+
+@app.post("/sessions/{sid}/grade")
+async def submit_grade(
+    sid: str,
+    grade: GradeResult,
+    runtime: Any = Depends(get_runtime),
+):
+    if grade.session_id != sid:
+        raise HTTPException(400, "session_id mismatch")
+    await runtime.submit_grade(sid, grade)
+    return {"status": "ok"}
+
+
+@app.post("/sessions/{sid}/end")
+async def end_session(
+    sid: str,
+    runtime: Any = Depends(get_runtime),
+):
+    teacher, parent = await runtime.end_session(sid)
+    return {"teacher": teacher, "parent": parent}
+
+
+@app.get("/sessions/{sid}/summary")
+async def get_session_summary(
+    sid: str,
+    db: Session = Depends(get_db),
+):
+    teacher_row = db.execute(
+        select(TeacherSummaryModel).where(TeacherSummaryModel.session_id == sid)
+    ).scalar_one_or_none()
+    parent_row = db.execute(
+        select(ParentUpdateModel).where(ParentUpdateModel.session_id == sid)
+    ).scalar_one_or_none()
+
+    child_id = None
+    if teacher_row:
+        child_id = teacher_row.child_id
+    elif parent_row:
+        child_id = parent_row.child_id
+
+    return {
+        "session_id": sid,
+        "child_id": child_id,
+        "teacher_summary": TeacherSummary(
+            session_id=teacher_row.session_id,
+            child_id=teacher_row.child_id,
+            text=teacher_row.text,
+            elof_mappings=teacher_row.elof_mappings,
+            generated_at=teacher_row.generated_at,
+        ).model_dump(mode="json")
+        if teacher_row
+        else None,
+        "parent_update": ParentUpdate(
+            session_id=parent_row.session_id,
+            child_id=parent_row.child_id,
+            text=parent_row.text,
+            generated_at=parent_row.generated_at,
+        ).model_dump(mode="json")
+        if parent_row
+        else None,
+    }
+
+
+@app.get("/children/{child_id}/profile")
+async def get_child_profile(
+    child_id: str,
+    db: Session = Depends(get_db),
+):
+    row = db.execute(
+        select(ChildProfileModel).where(ChildProfileModel.child_id == child_id)
+    ).scalar_one_or_none()
+    if row is None:
+        raise HTTPException(404, "child not found")
+
+    return ChildProfile(
+        child_id=row.child_id,
+        modality_weights=row.modality_weights,
+        concept_mastery=row.concept_mastery,
+        avg_session_depth_s=row.avg_session_depth_s,
+        time_of_day_pattern=row.time_of_day_pattern,
+        updated_at=row.updated_at,
+    )
