@@ -235,6 +235,32 @@ class TestSensorAgentScoreComputation:
         assert sample.tap_tempo_variance is None
 
 
+class TestScreenZoneAccuracy:
+    def test_score_with_zone_accuracy_increases_for_correct_zones(self):
+        import fakeredis.aioredis
+        redis = fakeredis.aioredis.FakeRedis()
+        from echomind.db.redis_state import RedisState
+        agent = SensorAgent(RedisState(redis))
+        agent._baseline_complete = True
+        agent._baseline_rms = [0.05]
+        agent._baseline_vad = [0.5]
+
+        score_no_screen = agent._compute_score(0.05, 0.5, None, None, zone_accuracy=None)
+        score_with_screen = agent._compute_score(0.05, 0.5, None, None, zone_accuracy=1.0)
+        assert score_with_screen > score_no_screen
+
+    def test_score_without_screen_data_unchanged(self):
+        import fakeredis.aioredis
+        from echomind.db.redis_state import RedisState
+        redis = fakeredis.aioredis.FakeRedis()
+        agent = SensorAgent(RedisState(redis))
+        agent._baseline_complete = True
+        agent._baseline_rms = [0.05]
+        agent._baseline_vad = [0.5]
+        score = agent._compute_score(0.05, 0.5, None, None, zone_accuracy=None)
+        assert 0.0 <= score <= 1.0
+
+
 class TestSensorAgentStatePersistence:
     @pytest.mark.asyncio
     async def test_state_updated_on_tick(self, sensor, redis_state):

@@ -66,7 +66,15 @@ class SensorAgent:
 
         latency = self._compute_latency(tick_frames)
         tap_var = self._compute_tap_variance(tick_frames)
-        score = self._compute_score(mean_rms, mean_vad, latency, tap_var)
+
+        zone_accuracy: float | None = None
+        raw_screen = await self.redis._redis.get(f"session:{session_id}:screen_latest")
+        if raw_screen:
+            from echomind.schemas.models import ScreenSample
+            screen = ScreenSample.model_validate_json(raw_screen)
+            zone_accuracy = screen.zone_accuracy
+
+        score = self._compute_score(mean_rms, mean_vad, latency, tap_var, zone_accuracy=zone_accuracy)
 
         sample = self._build_sample(
             session_id=session_id,
@@ -107,6 +115,7 @@ class SensorAgent:
         mean_vad: float,
         latency: tuple[float | None, float | None] | None = None,
         tap_var: tuple[float | None, float | None] | None = None,
+        zone_accuracy: float | None = None,
     ) -> float:
         bl_rms = mean(self._baseline_rms) if self._baseline_rms else 0.1
         bl_vad = mean(self._baseline_vad) if self._baseline_vad else 0.1
@@ -123,7 +132,16 @@ class SensorAgent:
         if tap_var is not None and tap_var[0] is not None:
             tap_component = max(0.0, 1.0 - min(tap_var[0], 5.0) / 5.0)
 
-        score = 0.4 * vocal_component + 0.3 * latency_component + 0.3 * tap_component
+        if zone_accuracy is not None:
+            score = (
+                0.35 * vocal_component
+                + 0.25 * latency_component
+                + 0.25 * tap_component
+                + 0.15 * zone_accuracy
+            )
+        else:
+            score = 0.4 * vocal_component + 0.3 * latency_component + 0.3 * tap_component
+
         return max(0.0, min(1.0, score))
 
     def _compute_latency(

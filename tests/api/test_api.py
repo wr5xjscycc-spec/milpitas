@@ -310,3 +310,22 @@ class TestModalityWebSocket:
             received = ws.receive_json()
             assert received["session_id"] == "test-sid"
             assert received["channel"] == "rhythm_led"
+
+
+class TestScreenLatest:
+    def test_screen_latest_returns_404_when_no_data(self, client):
+        resp = client.get("/sessions/no-such-session/screen/latest")
+        assert resp.status_code == 404
+
+    def test_clips_upload_saves_file(self, tmp_path, monkeypatch, client):
+        import io
+
+        monkeypatch.setattr("echomind.api.app.CLIPS_DIR", str(tmp_path))
+        resp = client.post(
+            "/sessions/test-sid/clips",
+            files={"clip": ("test.webm", io.BytesIO(b"fake-video-data"), "video/webm")},
+            data={"trigger": "combo", "t": "2026-06-13T12:00:00Z"},
+            headers={"X-API-Key": ""},
+        )
+        assert resp.status_code == 200
+        assert "path" in resp.json()

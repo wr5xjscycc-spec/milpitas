@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import os
 from collections.abc import AsyncIterator, Generator
+from pathlib import Path
 from typing import Any
 
-from fastapi import Depends, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, Form, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -22,6 +24,8 @@ from echomind.schemas.models import (
     SignalFrame,
     TeacherSummary,
 )
+
+CLIPS_DIR = str(Path(__file__).parent.parent.parent / "data" / "clips")
 
 app = FastAPI(title="EchoMind")
 
