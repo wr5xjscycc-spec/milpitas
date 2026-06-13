@@ -20,6 +20,9 @@ class StarType(str, Enum):
     early_bird = "early_bird"
     explorer_star = "explorer_star"
     bounce_back = "bounce_back"
+    zone_ace = "zone_ace"
+    cursor_explorer = "cursor_explorer"
+    hot_streak_zone = "hot_streak_zone"
 
 
 class PowerUpType(str, Enum):

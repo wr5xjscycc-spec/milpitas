@@ -114,6 +114,69 @@ class GamificationEngine:
         await self.redis.set(f"game:{session_id}:focus_streak", focus_streak)
         return events
 
+    async def on_screen_sample(
+        self,
+        session_id: str,
+        child_id: str,
+        sample: "ScreenSample",
+    ) -> list[RewardEvent]:
+        now = datetime.now(timezone.utc)
+        events: list[RewardEvent] = []
+
+        if (
+            sample.zone_accuracy == 1.0
+            and sample.zones_visited == 1
+            and 0 < sample.click_latency_ms < 5000
+        ):
+            event = RewardEvent(
+                session_id=session_id,
+                child_id=child_id,
+                reward_type=StarType.zone_ace,
+                value=20,
+                ts=now,
+                message=get_reward_message(StarType.zone_ace),
+            )
+            events.append(event)
+            await self._publish_reward(session_id, event)
+            await self._add_session_stars(session_id, child_id, event.value)
+
+        if sample.zones_visited >= 4:
+            event = RewardEvent(
+                session_id=session_id,
+                child_id=child_id,
+                reward_type=StarType.cursor_explorer,
+                value=15,
+                ts=now,
+                message=get_reward_message(StarType.cursor_explorer),
+            )
+            events.append(event)
+            await self._publish_reward(session_id, event)
+            await self._add_session_stars(session_id, child_id, event.value)
+
+        streak_key = f"game:{session_id}:zone_ace_streak"
+        if sample.zone_accuracy == 1.0 and sample.zones_visited == 1:
+            streak = int(await self.redis.incr(streak_key))
+            if streak >= 3:
+                event = RewardEvent(
+                    session_id=session_id,
+                    child_id=child_id,
+                    reward_type=StarType.hot_streak_zone,
+                    value=25,
+                    ts=now,
+                    message=get_reward_message(StarType.hot_streak_zone),
+                )
+                events.append(event)
+                await self._publish_reward(session_id, event)
+                await self._add_session_stars(session_id, child_id, event.value)
+                await self.redis.set(streak_key, 0)
+        else:
+            await self.redis.set(streak_key, 0)
+
+        if events:
+            await self._check_badges(child_id, session_id=session_id)
+
+        return events
+
     async def on_grade(
         self,
         session_id: str,
