@@ -72,9 +72,12 @@ Example: *"Put these in order:"* → `First / Last / Then`
   "prompt": "string",
   "options": ["string"],
   "correct_index": 0,
+  "correct_order": [0, 2, 1, 3],
   "explanation": "string (one sentence, Echo speaks after wrong answer)"
 }
 ```
+
+`correct_index` is used by `multiple_choice`, `fill_blank`, and `true_false`. `correct_order` is used by `order_sequence` (an array of indices representing the correct sequence). The unused field is null for each type.
 
 The frontend renders the correct component based on `type` only — never parses content. Batch size: 5 questions per lesson.
 
@@ -82,13 +85,16 @@ The frontend renders the correct component based on `type` only — never parses
 
 ## 3. Agent 6 — Question Generator
 
+### Architecture decision
+Agent 6 is a **standalone async class** (`QuestionGeneratorAgent`), NOT wired into the LangGraph graph. The existing graph routes at START based on `GraphAction` (INITIAL_SEQUENCE / RE_SEQUENCE / END_SESSION) — question generation is per-lesson, not a session lifecycle event. Adding it to the graph would require a new action and route but provides no benefit since question generation has no state dependencies on the graph. The API endpoint calls it directly.
+
 ### Location
-New node `question_generator` in `echomind/graph/graph.py`, new file `echomind/agents/agent6_question_generator.py`.
+New file: `echomind/agents/agent6_question_generator.py`
 
 ### Model
 `claude-haiku-4-5-20251001` — fast and cheap for per-lesson generation.
 
-### Input (LangGraph state)
+### Input
 ```python
 {
   "concept_id": str,
@@ -102,18 +108,22 @@ New node `question_generator` in `echomind/graph/graph.py`, new file `echomind/a
 1. Builds system prompt with: concept ELOF domain, learning goal, 4 question type definitions, age-appropriate language guidelines, `prior_wrong_answers` to avoid repeating
 2. Calls Claude with structured output (Pydantic schema)
 3. On validation failure: retries once
-4. On second failure: falls back to static seed questions stored in DB for that concept
+4. On second failure: returns 5 fallback questions hard-coded per concept (simple multiple_choice, no LLM required)
 5. Returns batch of 5 validated question objects
-
-### Graph wiring
-`question_generator` fires at lesson start, before the existing `curriculum` agent node. The curriculum agent reads generated questions post-lesson to update concept traversal.
 
 ### New API endpoint
 `POST /sessions/{session_id}/questions`
-- Triggers `question_generator` node
+- Calls `QuestionGeneratorAgent` directly
 - Returns 5-question batch
-- Caches result in Redis keyed by `session_id:concept_id`
-- Re-requests within same session return cached batch (no re-generation)
+- Caches result in Redis keyed by `session:{session_id}:questions:{concept_id}`
+- Re-requests within same session+concept return cached batch (no re-generation)
+
+### Grading (client-side)
+The frontend already does client-side grading (existing pattern from Perseus items). Generated questions carry `correct_index` / `correct_order` in the cached batch. The frontend compares the child's answer, then calls the existing `POST /sessions/{sid}/grade` endpoint with:
+```json
+{ "session_id": "...", "concept_id": "...", "item_id": "gen_counting_1_5_q0", "outcome": "correct|incorrect", "t": "..." }
+```
+`item_id` uses the synthetic pattern `gen_{concept_id}_q{n}`. The grade endpoint records it in `session_records.grade_results` (JSONB) — no lookup needed.
 
 ---
 
@@ -163,30 +173,47 @@ XP stored in existing `child_profiles.xp` column.
 
 ---
 
-## 6. What Does NOT Change
+## 6. Verified Codebase Facts
+
+- `child_profiles.total_xp` — confirmed `Mapped[int]`, default 0
+- `child_profiles.streak_days` — confirmed `Mapped[int]`, default 0
+- `child_profiles.last_session_date` — confirmed `Mapped[str | None]`, used for streak day check
+- `concept_mastery` — JSONB column on `child_profiles` (NOT a separate table)
+- `GET /children/{child_id}/mastery` — confirmed, returns `{child_id, mastery: dict}`
+- `GET /children/{child_id}/stats` — confirmed, returns `{streak_days, total_xp, level_name, xp_to_next}`
+- `POST /sessions/{sid}/grade` — accepts `GradeResult(session_id, t, concept_id, item_id, outcome, latency_ms)`; `outcome` is `GradeOutcome` enum: `correct|incorrect|skipped`
+- Redis — confirmed wired via `redis.asyncio`, available via `Depends(get_redis)`
+- LangGraph graph — two nodes: `curriculum_sequencing` and `memory_processing`; routes at START via action enum
+
+## 7. What Does NOT Change
 
 - Agents 1–5 (sensor, intervention, curriculum, report, screen monitor) — untouched
-- Database schema — existing `xp`, `streak`, `concept_mastery` columns are used as-is
+- LangGraph graph structure — no modifications
+- Database schema — existing columns are sufficient, no migration needed
 - Backend FastAPI structure — one new endpoint added, no existing ones modified
 - LessonComplete screen — minor update to display XP earned
 - Dashboard / teacher summary — untouched
 
 ---
 
-## 7. Files Affected
+## 8. Files Affected — Disjoint Agent Ownership
 
-**New:**
-- `echomind/agents/agent6_question_generator.py`
-- `frontend/src/screens/DomainHub.tsx`
-- `frontend/src/screens/SnakePath.tsx`
-- `frontend/src/components/QuestionCard.tsx` (renders all 4 question types)
-- `frontend/src/components/XPFloatUp.tsx`
-- `frontend/src/components/StreakCelebration.tsx`
+**Agent A — Backend** (owns all of these, touches nothing in frontend):
+- `echomind/agents/agent6_question_generator.py` (new)
+- `echomind/api/app.py` — add `POST /sessions/{sid}/questions` endpoint only
+- `echomind/schemas/models.py` — add `GeneratedQuestion` and `QuestionBatch` Pydantic models
 
-**Modified:**
-- `echomind/graph/graph.py` — add `question_generator` node
-- `echomind/api/app.py` — add `POST /sessions/{session_id}/questions`
-- `frontend/src/App.tsx` — add DomainHub + SnakePath to view router
-- `frontend/src/screens/LessonScreen.tsx` — consume question batch from API instead of static items
-- `frontend/src/screens/LessonComplete.tsx` — show XP earned + streak
+**Agent B — Frontend Screens** (owns all of these, touches nothing in backend):
+- `frontend/src/screens/DomainHub.tsx` (new)
+- `frontend/src/screens/SnakePath.tsx` (new)
+- `frontend/src/screens/LessonComplete.tsx` — add XP earned + streak display
+- `frontend/src/App.tsx` — add DomainHub + SnakePath to view router (ONLY this agent touches App.tsx)
+- `frontend/src/api/client.ts` — add `fetchQuestions()` and `fetchStreak()` API calls
+
+**Agent C — Frontend Components + State** (owns all of these, touches nothing in backend or screens):
+- `frontend/src/components/QuestionCard.tsx` (new — renders all 4 question types)
+- `frontend/src/components/XPFloatUp.tsx` (new)
+- `frontend/src/components/StreakCelebration.tsx` (new)
+- `frontend/src/screens/LessonScreen.tsx` — consume question batch from API, use QuestionCard
 - `frontend/src/stores/session.ts` — add XP + streak state
+- `frontend/src/styles/tokens.css` — add reward animation CSS variables
