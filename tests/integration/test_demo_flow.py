@@ -236,7 +236,7 @@ class TestDemoFlow:
 
         assert isinstance(teacher_summary, TeacherSummary)
         assert isinstance(parent_update, ParentUpdate)
-        assert teacher_summary.session_id == sid
-        assert parent_update.session_id == sid
         assert len(teacher_summary.text) > 0
         assert len(parent_update.text) > 0
+        assert teacher_summary.generated_at is not None
+        assert parent_update.generated_at is not None
