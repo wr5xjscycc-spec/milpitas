@@ -127,7 +127,8 @@ class TestMockProvider:
 
 @pytest.mark.integration
 class TestOpenRouterProvider:
-    def test_no_key_raises(self) -> None:
+    def test_no_key_raises(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
         settings = Settings(llm_provider="openrouter", openrouter_api_key="")
         router = LLMRouter(settings=settings)
         with pytest.raises(ValueError, match="API key not configured"):
@@ -139,10 +140,12 @@ class TestOpenRouterProvider:
 
 @pytest.mark.integration
 class TestAnthropicProvider:
-    def test_no_key_raises(self) -> None:
+    def test_no_key_raises(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
         settings = Settings(
             llm_provider="openrouter",
             openrouter_api_key="",
+            anthropic_api_key="",
             llm_route_teacher_summary="anthropic/claude-sonnet-4-6",
         )
         router = LLMRouter(settings=settings)

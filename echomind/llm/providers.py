@@ -210,6 +210,7 @@ class AnthropicProvider(BaseLLMProvider):
                 "Anthropic API key not configured. "
                 "Set ANTHROPIC_API_KEY in your environment or .env file."
             )
+        model = model.removeprefix("anthropic/")
         from anthropic import Anthropic
 
         client = Anthropic(api_key=self.api_key)
