@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from echomind.config import Settings
 from echomind.db.base import ChildProfileModel, ParentUpdateModel, TeacherSummaryModel
 from echomind.db.session import get_session as _get_db_session
+from echomind.schemas.gamification import RewardEvent
 from echomind.schemas.models import (
     ChildProfile,
     GradeResult,
@@ -211,3 +212,45 @@ async def get_child_profile(
         time_of_day_pattern=row.time_of_day_pattern,
         updated_at=row.updated_at,
     )
+
+
+@app.get("/children/{child_id}/game-state")
+async def get_game_state(
+    child_id: str,
+    runtime: Any = Depends(get_runtime),
+):
+    state = await runtime._gamification.get_game_state(child_id)
+    return state.model_dump(mode="json")
+
+
+@app.get("/sessions/{sid}/rewards")
+async def get_session_rewards(
+    sid: str,
+    redis: Any = Depends(get_redis),
+):
+    raw = await redis.lrange(f"game:{sid}:rewards", 0, -1)
+    events = [RewardEvent.model_validate_json(r) for r in raw]
+    return [e.model_dump(mode="json") for e in events]
+
+
+@app.websocket("/sessions/{sid}/game/rewards")
+async def rewards_ws(websocket: WebSocket, sid: str, redis: Any = Depends(get_redis)):
+    await websocket.accept()
+    pubsub = redis.pubsub()
+    channel = f"game:{sid}:rewards"
+    await pubsub.subscribe(channel)
+
+    try:
+        async for msg in pubsub.listen():
+            if msg["type"] == "message":
+                data = msg["data"]
+                if isinstance(data, bytes):
+                    data = data.decode()
+                await websocket.send_json(
+                    RewardEvent.model_validate_json(data).model_dump(mode="json")
+                )
+    except WebSocketDisconnect:
+        pass
+    finally:
+        await pubsub.unsubscribe()
+        await pubsub.close()

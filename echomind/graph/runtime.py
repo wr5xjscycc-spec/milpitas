@@ -14,7 +14,9 @@ from echomind.agents.agent2_intervention import (
     InterventionAgent,
 )
 from echomind.agents.agent3_curriculum import CurriculumAgent
+from echomind.data.concept_graph import load_concept_graph
 from echomind.db.redis_state import RedisState
+from echomind.gamification.engine import GamificationEngine
 from echomind.graph.graph import GraphAction, build_graph
 from echomind.schemas.enums import InterventionTrigger, ModalityChannel
 from echomind.schemas.models import (
@@ -39,6 +41,7 @@ class SessionRuntime:
         *,
         clock: Callable[[], datetime] | None = None,
         baseline_duration_s: float = 90.0,
+        gamification: GamificationEngine | None = None,
     ):
         self._redis = redis
         self._db_factory = db_session_factory
@@ -46,6 +49,7 @@ class SessionRuntime:
         self._clock = clock or (lambda: datetime.now(timezone.utc))
         self._baseline_duration_s = baseline_duration_s
         self._graph = build_graph(llm_router, redis, db_session_factory)
+        self._gamification = gamification or GamificationEngine(redis)
 
     @property
     def redis(self) -> Any:
@@ -103,6 +107,11 @@ class SessionRuntime:
         if sample is None:
             return None
 
+        raw_cid = await self._redis.get(f"session:{session_id}:child_id")
+        if raw_cid is not None:
+            child_id = raw_cid.decode() if isinstance(raw_cid, bytes) else raw_cid
+            await self._gamification.on_engagement_sample(session_id, child_id, sample)
+
         shift = await self._process_agent2(session_id, sample, rs)
         if shift is not None:
             await rs.publish_modality_shift(session_id, shift)
@@ -117,6 +126,17 @@ class SessionRuntime:
         await rs.push_grade(session_id, grade)
         await curriculum.check_and_advance(session_id)
 
+        raw_cid = await self._redis.get(f"session:{session_id}:child_id")
+        if raw_cid is not None:
+            child_id = raw_cid.decode() if isinstance(raw_cid, bytes) else raw_cid
+            nodes = load_concept_graph()
+            node_map = {n.id: n for n in nodes}
+            node = node_map.get(grade.concept_id)
+            concept_depth = len(node.prerequisites) if node else 0
+            await self._gamification.on_grade(
+                session_id, child_id, grade, concept_depth
+            )
+
     async def end_session(
         self,
         session_id: str,
@@ -126,6 +146,8 @@ class SessionRuntime:
 
         raw_cid = await self._redis.get(f"session:{session_id}:child_id")
         child_id = raw_cid.decode() if raw_cid else "unknown"
+
+        await self._gamification.flush_session(session_id, child_id)
 
         result = await self._graph.ainvoke(
             {

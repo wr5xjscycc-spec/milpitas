@@ -5,6 +5,12 @@ from echomind.schemas.enums import (
     MasteryStatus,
     ModalityChannel,
 )
+from echomind.schemas.gamification import (
+    BadgeDefinition,
+    GameState,
+    RewardEvent,
+    StarType,
+)
 from echomind.schemas.models import (
     ChildProfile,
     ConceptLogEntry,
@@ -42,4 +48,8 @@ __all__ = [
     "ElofMapping",
     "TeacherSummary",
     "ParentUpdate",
+    "StarType",
+    "RewardEvent",
+    "GameState",
+    "BadgeDefinition",
 ]
