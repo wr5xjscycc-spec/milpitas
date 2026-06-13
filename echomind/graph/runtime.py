@@ -14,6 +14,7 @@ from echomind.agents.agent2_intervention import (
     InterventionAgent,
 )
 from echomind.agents.agent3_curriculum import CurriculumAgent
+from echomind.agents.agent5_screen import ScreenMonitorAgent
 from echomind.data.concept_graph import load_concept_graph
 from echomind.db.redis_state import RedisState
 from echomind.gamification.engine import GamificationEngine
@@ -50,6 +51,7 @@ class SessionRuntime:
         self._baseline_duration_s = baseline_duration_s
         self._graph = build_graph(llm_router, redis, db_session_factory)
         self._gamification = gamification or GamificationEngine(redis)
+        self._screen_monitor = ScreenMonitorAgent(redis)
 
     @property
     def redis(self) -> Any:
@@ -116,6 +118,18 @@ class SessionRuntime:
         if shift is not None:
             await rs.publish_modality_shift(session_id, shift)
 
+        return sample
+
+    async def process_screen_frame(self, session_id: str, frame: "ScreenFrame") -> "ScreenSample":
+        from echomind.schemas.models import ScreenFrame, ScreenSample
+        sample = await self._screen_monitor.process_frame(frame)
+        raw_cid = await self._redis.get(f"session:{session_id}:child_id")
+        if raw_cid is not None:
+            child_id = raw_cid.decode() if isinstance(raw_cid, bytes) else raw_cid
+            await self._gamification.on_screen_sample(session_id, child_id, sample)
+        rs = RedisState(self._redis)
+        curriculum = CurriculumAgent(rs, self._llm_router)
+        await curriculum.check_zone_miss_rate(session_id)
         return sample
 
     async def submit_grade(self, session_id: str, grade: GradeResult) -> None:
