@@ -219,9 +219,20 @@ class MemoryAgent:
             for g in session_record.grade_results
             if g.outcome == GradeOutcome.correct
         )
-        mastery_bonuses = sum(
-            50 for v in concept_mastery.values() if v == MasteryStatus.mastered
-        )
+        existing_mastered = {
+            k
+            for k, v in (existing.concept_mastery if existing else {}).items()
+            if (
+                v == MasteryStatus.mastered.value
+                if isinstance(v, str)
+                else v == MasteryStatus.mastered
+            )
+        }
+        newly_mastered = {
+            k for k, v in concept_mastery.items()
+            if v == MasteryStatus.mastered and k not in existing_mastered
+        }
+        mastery_bonuses = len(newly_mastered) * 50
         session_xp += mastery_bonuses
         total_xp = (existing.total_xp if existing else 0) + session_xp
 

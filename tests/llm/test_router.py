@@ -22,7 +22,8 @@ class TestLLMTask:
         assert LLMTask.PARENT_UPDATE.value == "parent_update"
 
     def test_enum_members(self) -> None:
-        assert len(LLMTask) == 4
+        assert len(LLMTask) == 5
+        assert LLMTask.QUESTION_GENERATION.value == "question_generation"
 
 
 class TestMockProvider:

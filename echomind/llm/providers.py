@@ -35,6 +35,7 @@ class MockProvider(BaseLLMProvider):
         LLMTask.PARENT_UPDATE: (
             "Your child explored counting today with good focus and persistence."
         ),
+        LLMTask.QUESTION_GENERATION: "Mock question batch generated.",
     }
 
     def complete(
@@ -76,6 +77,23 @@ class MockProvider(BaseLLMProvider):
                 child_id="mock-child",
                 text=self.CANNED_TEXTS[task],
                 generated_at=now,
+            )
+        if name == "QuestionBatch":
+            from echomind.schemas.models import GeneratedQuestion
+
+            return model_class(
+                concept_id="mock-concept",
+                questions=[
+                    GeneratedQuestion(
+                        type="multiple_choice",
+                        prompt=f"Question {i+1}?",
+                        options=["A", "B", "C", "D"],
+                        correct_index=0,
+                        correct_order=None,
+                        explanation="The answer is A.",
+                    )
+                    for i in range(5)
+                ],
             )
 
         kwargs: dict[str, Any] = {}

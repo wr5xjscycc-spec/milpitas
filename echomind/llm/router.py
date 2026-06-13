@@ -12,6 +12,7 @@ class LLMTask(str, Enum):
     CONCEPT_SEQUENCING = "concept_sequencing"
     TEACHER_SUMMARY = "teacher_summary"
     PARENT_UPDATE = "parent_update"
+    QUESTION_GENERATION = "question_generation"
 
 
 class LLMResponse(BaseModel):
@@ -71,6 +72,7 @@ class LLMRouter:
             LLMTask.INTERVENTION_DISAMBIGUATION: (
                 settings.llm_route_intervention_disambiguation
             ),
+            LLMTask.QUESTION_GENERATION: settings.llm_route_question_generation,
         }
         model_slug = route_map[task]
 

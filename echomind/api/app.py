@@ -484,7 +484,9 @@ async def get_child_mastery(child_id: str, db: Session = Depends(get_db)):
     ).scalar_one_or_none()
     if not row:
         return {"child_id": child_id, "mastery": {}}
-    return {"child_id": child_id, "mastery": dict(row.concept_mastery)}
+    STATUS_MAP = {"progressing": "learning", "needs_revisit": "review"}
+    mapped = {k: STATUS_MAP.get(v, v) for k, v in dict(row.concept_mastery).items()}
+    return {"child_id": child_id, "mastery": mapped}
 
 
 @app.get("/children/{child_id}/stats", dependencies=[Depends(verify_api_key)])

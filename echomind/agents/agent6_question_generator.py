@@ -4,7 +4,7 @@ import json
 import re
 from typing import Any
 
-from echomind.llm import LLMTask
+from echomind.llm.router import LLMTask
 from echomind.schemas.models import GeneratedQuestion, QuestionBatch
 
 
@@ -154,22 +154,11 @@ class QuestionGeneratorAgent:
         return self._parse_response(response.text or "", concept_id)
 
     def _call_llm(self, messages: list[dict[str, str]]) -> Any:
-        settings = getattr(self.llm_router, "settings", None)
-        original_route = None
-        had_route = settings is not None and hasattr(settings, "llm_route_teacher_summary")
-        if had_route:
-            original_route = getattr(settings, "llm_route_teacher_summary")
-            setattr(settings, "llm_route_teacher_summary", f"anthropic/{CLAUDE_MODEL}")
-
-        try:
-            return self.llm_router.complete(
-                task=LLMTask.TEACHER_SUMMARY,
-                messages=messages,
-                response_model=QuestionBatch,
-            )
-        finally:
-            if had_route:
-                setattr(settings, "llm_route_teacher_summary", original_route)
+        return self.llm_router.complete(
+            task=LLMTask.QUESTION_GENERATION,
+            messages=messages,
+            response_model=QuestionBatch,
+        )
 
     def _build_prompt(
         self,
@@ -200,7 +189,7 @@ class QuestionGeneratorAgent:
             "Avoid repeating any prior wrong-answer prompts listed below.\n\n"
             "Prior wrong answers to avoid:\n"
             f"{prior_block}\n\n"
-            "Return only a JSON array of exactly 5 question objects. Do not use markdown.\n\n"
+            f"Return a JSON object with \"concept_id\": \"{concept_id}\" and a \"questions\" array of exactly 5 question objects.\n\n"
             "Question type schemas:\n"
             "1. multiple_choice: {\"type\":\"multiple_choice\",\"prompt\":\"string\",\"options\":[4 strings],\"correct_index\":0,\"correct_order\":null,\"explanation\":\"string\"}\n"
             "2. fill_blank: {\"type\":\"fill_blank\",\"prompt\":\"string with one blank\",\"options\":[4 word/phrase chips],\"correct_index\":0,\"correct_order\":null,\"explanation\":\"string\"}\n"
