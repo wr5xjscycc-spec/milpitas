@@ -22,10 +22,14 @@ from echomind.schemas.models import (
     InterventionRecord,
     ModalityShift,
     ParentUpdate,
+    ScreenEventType,
+    ScreenFrame,
+    ScreenSample,
     SessionRecord,
     SignalFrame,
     TeacherSummary,
     TouchEvent,
+    ZoneType,
 )
 
 __all__ = [
@@ -48,6 +52,10 @@ __all__ = [
     "ElofMapping",
     "TeacherSummary",
     "ParentUpdate",
+    "ScreenEventType",
+    "ScreenFrame",
+    "ScreenSample",
+    "ZoneType",
     "StarType",
     "RewardEvent",
     "GameState",

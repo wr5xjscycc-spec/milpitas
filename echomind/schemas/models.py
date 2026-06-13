@@ -2,6 +2,8 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
+from enum import Enum
+
 from echomind.schemas.enums import (
     Domain,
     GradeOutcome,
@@ -9,6 +11,21 @@ from echomind.schemas.enums import (
     MasteryStatus,
     ModalityChannel,
 )
+
+
+class ZoneType(str, Enum):
+    answer_zone = "answer_zone"
+    distractor = "distractor"
+    character = "character"
+    navigation = "navigation"
+    reward = "reward"
+    idle = "idle"
+
+
+class ScreenEventType(str, Enum):
+    click = "click"
+    dwell = "dwell"
+    move = "move"
 
 
 class TouchEvent(BaseModel):
@@ -25,6 +42,28 @@ class SignalFrame(BaseModel):
     touch_events: list[TouchEvent] = []
     prompt_shown_at: datetime | None = None
     first_interaction_at: datetime | None = None
+
+
+class ScreenFrame(BaseModel):
+    session_id: str
+    t: datetime
+    zone: ZoneType
+    event_type: ScreenEventType
+    x_pct: float
+    y_pct: float
+    dwell_ms: int = 0
+    is_correct_zone: bool
+
+
+class ScreenSample(BaseModel):
+    session_id: str
+    t: datetime
+    zone_accuracy: float
+    miss_rate: float
+    cursor_entropy: float
+    dominant_zone: ZoneType
+    zones_visited: int
+    click_latency_ms: int
 
 
 class EngagementSample(BaseModel):
