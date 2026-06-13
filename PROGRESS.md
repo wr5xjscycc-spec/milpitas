@@ -15,11 +15,13 @@
 
 ---
 
-## Phase 0 — Foundation & Frozen Contract  ⬜
-*Semi-serial: OC-2 scaffolds + commits the contract code first, then OC-3 & OC-4 build on it in parallel.*
-- ⬜ OC-2 — project scaffold + shared schemas + SQLAlchemy models + migrations (implements CONTRACT.md)
-- ⬜ OC-3 — LLM provider router (OpenRouter + Anthropic + self-trained slot + mock)
-- ⬜ OC-4 — domain data: 18-node concept graph + 18 Perseus items + ZPD traversal lib
+## Phase 0 — Foundation & Frozen Contract  🟡
+*All 3 workers running in parallel (per user request). Collision risk mitigated by strict dir
+ownership + scoped commits: OC-3/OC-4 touch only their subdir and `git add` only their paths;
+OC-2 alone owns root scaffold + schemas + db.*
+- 🟡 OC-2 — project scaffold + shared schemas + SQLAlchemy models + migrations (implements CONTRACT.md)
+- 🟡 OC-3 — LLM provider router (OpenRouter + Anthropic + self-trained slot + mock)
+- 🟡 OC-4 — domain data: 18-node concept graph + 18 Perseus items + ZPD traversal lib
 
 ## Phase 1 — The Four Agents  ⬜
 - ⬜ OC-2 — Agent 1 (Sensor) + Agent 2 (Intervention)
@@ -44,4 +46,5 @@
 - Real-time 3s engagement tick lives **outside** the LangGraph step-graph (Redis shared state); LangGraph owns the deliberative agents.
 
 ## Phase gate history
-- _(none yet)_
+- Phase 0 dispatched all 3 workers in parallel (user: "use all the agents"). Mitigation: strict
+  per-dir ownership + scoped commits to avoid 3-writer collisions on shared files.
