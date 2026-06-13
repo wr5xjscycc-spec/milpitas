@@ -1,0 +1,52 @@
+@import url('https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;600;700&family=Nunito+Sans:wght@400;600;700;800&family=Quicksand:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --echo-space:   #0D0B2B;
+  --echo-nebula:  #1A1550;
+  --echo-deep:    #120F40;
+  --echo-purple:  #6C63FF;
+  --echo-purple-light: #9B95FF;
+  --echo-pink:    #FF6B9D;
+  --echo-mint:    #43E97B;
+  --echo-amber:   #FFD166;
+  --echo-coral:   #FF6B6B;
+  --echo-violet:  #B06CFF;
+  --echo-glow:    rgba(108, 99, 255, 0.35);
+  --echo-glow-mint: rgba(67, 233, 123, 0.3);
+
+  --glass-bg:     rgba(255, 255, 255, 0.04);
+  --glass-border: rgba(108, 99, 255, 0.25);
+  --glass-blur:   blur(16px);
+
+  --font-display: 'Comfortaa', 'Comic Sans MS', cursive;
+  --font-body:    'Nunito Sans', 'Helvetica Neue', sans-serif;
+  --font-label:   'Quicksand', sans-serif;
+  --font-mono:    'JetBrains Mono', monospace;
+
+  --radius-bubble: 9999px;
+  --radius-card:   20px;
+  --radius-lg:     16px;
+
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  background: var(--echo-space);
+  color: #fff;
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 3px; }
