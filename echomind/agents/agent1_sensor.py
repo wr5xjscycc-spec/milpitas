@@ -68,7 +68,7 @@ class SensorAgent:
         tap_var = self._compute_tap_variance(tick_frames)
 
         zone_accuracy: float | None = None
-        raw_screen = await self.redis._redis.get(f"session:{session_id}:screen_latest")
+        raw_screen = await self.redis.redis.get(f"session:{session_id}:screen_latest")
         if raw_screen:
             from echomind.schemas.models import ScreenSample
             screen = ScreenSample.model_validate_json(raw_screen)
