@@ -17,7 +17,7 @@ export const createSession = (childId: string) =>
 
 export const submitGrade = (
   sid: string,
-  payload: { item_id: string; concept_id: string; outcome: string; score: number; t: string }
+  payload: { session_id: string; item_id: string; concept_id: string; outcome: 'correct' | 'incorrect'; t: string; latency_ms?: number }
 ) => req(`/sessions/${sid}/grade`, { method: 'POST', body: JSON.stringify(payload) })
 
 export const endSession = (sid: string) =>

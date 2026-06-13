@@ -35,7 +35,7 @@ function Label({ children }: { children: React.ReactNode }) {
 export default function Dashboard() {
   const { sessionId, childId, childName, engagementScore, engagementHistory,
     rewardFeed, totalStars, level, multiplier, zoneAccuracy, missRate,
-    addEngagement, addReward, setGameState, setScreenSample } = useSession()
+    addEngagement, addReward, setGameState } = useSession()
 
   const rewardWs = useRef<WebSocket | null>(null)
   const signalWs = useRef<WebSocket | null>(null)
@@ -137,7 +137,7 @@ export default function Dashboard() {
                 <XAxis dataKey="i" hide />
                 <Tooltip
                   contentStyle={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--cream)', fontSize: 12 }}
-                  formatter={(v: number) => [`${v}%`, 'Engagement']}
+                  formatter={(v) => [`${Number(v)}%`, 'Engagement']}
                 />
               </LineChart>
             </ResponsiveContainer>

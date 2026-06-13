@@ -139,19 +139,19 @@ export default function LearningView({ onEnd }: Props) {
     if (isCorrect) {
       setMood('celebrate')
       await submitGrade(sessionId, {
+        session_id: sessionId,
         item_id: `item_${qIdx}`,
         concept_id: q.concept,
         outcome: 'correct',
-        score: 1.0,
         t: new Date().toISOString(),
       })
     } else {
       setMood('thinking')
       await submitGrade(sessionId, {
+        session_id: sessionId,
         item_id: `item_${qIdx}`,
         concept_id: q.concept,
         outcome: 'incorrect',
-        score: 0.0,
         t: new Date().toISOString(),
       })
     }
