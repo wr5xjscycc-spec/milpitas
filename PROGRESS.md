@@ -57,10 +57,17 @@ against OC-2's real SessionRuntime + pass. Tagged `phase-2`.*
 - Deferred-fallback note: `AnthropicProvider` must strip the `anthropic/` OpenRouter-style prefix
   (or use bare `claude-*` slug) when used as the DIRECT provider — surfaced by the e2e run.
 
-## Phase 3 — Custom model setup (AMD, $500 credits available)  ⬜
-- ⬜ OC-2 — training pipeline (ROCm target, CPU fallback)
-- ⬜ OC-3 — serve trained model behind OpenAI-compatible endpoint → register as router provider
-- ⬜ OC-4 — provider-routing tests + training smoke test + backend README
+### Phase 2 — Hardening  ✅
+- ✅ OC-2 — Anthropic prefix strip fix + no-key test rewrite
+- ✅ OC-3 — API e2e tests runnable without docker (ASGITransport, runtime overrides, infra-free)
+- ✅ OC-4 — PROGRESS.md update + Phase 3 local-training plan document
+
+## Phase 3 — Local training on Apple Silicon  ⬜
+- ⬜ OC-2 — training pipeline: fine-tune ≤7B model (Mistral-7B or Llama-3-8B) on EchoMind curriculum + intervention data. PyTorch + MPS (Metal) backend (or MLX if transformers support it). Save checkpoint locally.
+- ⬜ OC-3 — serve trained checkpoint via Ollama (convert to GGUF) or llama.cpp server behind `/v1/chat/completions`. Point `LLM_SELFTRAINED_BASE_URL` at it. Integration test the endpoint.
+- ⬜ OC-4 — provider-routing tests (selftrained slot in LLMRouter), training smoke test, backend README
+
+**Fallback chain remains:** free OpenRouter → Anthropic Claude on 429/error.
 
 ---
 
@@ -74,6 +81,7 @@ against OC-2's real SessionRuntime + pass. Tagged `phase-2`.*
   - `selftrained` provider = the AMD-trained model (Phase 3), served via vLLM-ROCm OpenAI-compatible endpoint; wire via `LLM_SELFTRAINED_BASE_URL` env.
 - Scope: full backend incl. model setup. No frontend.
 - Real-time 3s engagement tick lives **outside** the LangGraph step-graph (Redis shared state); LangGraph owns the deliberative agents.
+- Phase 3 model training: local Mac (Apple Silicon MPS/MLX) NOT AMD cloud. (Overrides the previous AMD plan — the `selftrained` provider serve path via `LLM_SELFTRAINED_BASE_URL` is unchanged; only the compute target changed.)
 
 ## Phase gate history
 - Phase 0 dispatched all 3 workers in parallel (user: "use all the agents"). Mitigation: strict
