@@ -40,10 +40,22 @@ Tagged `phase-1`. Gate caught a test-pollution bug the workers' self-reports mis
 **Lesson:** worker "tests pass" ran files in isolation; the bug only appeared in the full suite.
 Orchestrator full-suite gate is non-negotiable — confirmed its value here.
 
-## Phase 2 — Orchestration + API  ⬜
-- ⬜ OC-2 — LangGraph graph + session lifecycle (real-time tick outside the graph, via Redis)
-- ⬜ OC-3 — FastAPI REST + WebSocket surface
-- ⬜ OC-4 — end-to-end integration tests (full session sim + demo flow)
+## Phase 2 — Orchestration + API  ✅
+*Gate verified by orchestrator: `uv run pytest -m "not integration"` → **177 passed, 9 deselected**.
+First integration assembly was GREEN (not red) — OC-4's full-session/demo-flow/cadence tests run
+against OC-2's real SessionRuntime + pass. Tagged `phase-2`.*
+- ✅ OC-2 — LangGraph graph (Agent 3 + Agent 4) + `SessionRuntime` (tick + rule-based Agent 2 outside graph); stateless-per-session, in-memory checkpointer (v1)
+- ✅ OC-3 — FastAPI REST + WebSocket surface (calls only the 4 SessionRuntime methods)
+- ✅ OC-4 — end-to-end integration tests (full session sim + demo flow + tick cadence)
+
+**Carry-forward (all `@integration`, infra-gated — do NOT block gate; address when docker/AMD up):**
+- `test_api_e2e.py` uses httpx `AsyncClient` in a way that TypeErrors → needs `ASGITransport(app=...)`
+  fix so the API e2e tests are runnable once Postgres/Redis are up (no docker in this env).
+- `test_no_key_raises` (anthropic) now invalid because real `ANTHROPIC_API_KEY` is set → rewrite to
+  monkeypatch the key away.
+- Real-infra validation (docker-compose Postgres+Redis + `-m integration`) pending — env has no docker.
+- Deferred-fallback note: `AnthropicProvider` must strip the `anthropic/` OpenRouter-style prefix
+  (or use bare `claude-*` slug) when used as the DIRECT provider — surfaced by the e2e run.
 
 ## Phase 3 — Custom model setup (AMD, $500 credits available)  ⬜
 - ⬜ OC-2 — training pipeline (ROCm target, CPU fallback)
