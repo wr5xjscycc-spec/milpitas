@@ -1,0 +1,29 @@
+# Secrets — NEVER commit
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# Data / models
+*.pt
+*.bin
+*.safetensors
+data/checkpoints/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Local sentinels live in /tmp, not repo
