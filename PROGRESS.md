@@ -15,13 +15,17 @@
 
 ---
 
-## Phase 0 — Foundation & Frozen Contract  🟡
-*All 3 workers running in parallel (per user request). Collision risk mitigated by strict dir
-ownership + scoped commits: OC-3/OC-4 touch only their subdir and `git add` only their paths;
-OC-2 alone owns root scaffold + schemas + db.*
-- 🟡 OC-2 — project scaffold + shared schemas + SQLAlchemy models + migrations (implements CONTRACT.md)
-- 🟡 OC-3 — LLM provider router (OpenRouter + Anthropic + self-trained slot + mock)
-- 🟡 OC-4 — domain data: 18-node concept graph + 18 Perseus items + ZPD traversal lib
+## Phase 0 — Foundation & Frozen Contract  ✅
+*All 3 workers ran in parallel. Gate verified by orchestrator: `uv run pytest -m "not integration"`
+→ **77 passed, 2 deselected**. Cross-module imports resolve. Tagged `phase-0`.*
+- ✅ OC-2 — scaffold + 5 enums + 14 schemas + SQLAlchemy models + Alembic + redis_state helper + /health (46 tests)
+- ✅ OC-3 — LLM provider router: openrouter/anthropic/selftrained/mock, env routing table (16 tests)
+- ✅ OC-4 — 18-node concept graph + 42 Perseus items + ZPD lib (31 tests)
+
+**Carry-forward into Phase 1:**
+- FIX: config stale slug `gemini-2.0-flash-exp:free` → `meta-llama/llama-3.3-70b-instruct:free` (assign OC-2, owns config.py).
+- HYGIENE: every worker uses scoped `git add <paths>`, never `git add -A` (OC-2's `-A` raced OC-3's files into its commit; harmless this time).
+- `selftrained` base_url hardcoded → make env-configurable in Phase 3.
 
 ## Phase 1 — The Four Agents  ⬜
 - ⬜ OC-2 — Agent 1 (Sensor) + Agent 2 (Intervention)
