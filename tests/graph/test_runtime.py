@@ -193,6 +193,29 @@ class TestSubmitGrade:
         concept_log = await rs.get_concept_log(sid)
         assert len(concept_log) == 3
 
+    async def test_submit_grade_updates_game_state_total_stars(
+        self, runtime: SessionRuntime, clock: DeterministicClock, redis
+    ):
+        sid = await runtime.start_session("child-1")
+        from echomind.db.redis_state import RedisState
+
+        rs = RedisState(redis)
+        queue = await rs.get_concept_queue(sid)
+        current = queue.current
+
+        grade = GradeResult(
+            session_id=sid,
+            t=clock(),
+            concept_id=current,
+            item_id="test-item-1",
+            outcome=GradeOutcome.correct,
+            latency_ms=500,
+        )
+        await runtime.submit_grade(sid, grade)
+
+        state = await runtime._gamification.get_game_state("child-1", session_id=sid)
+        assert state.total_stars > 0
+
 
 class TestEndSession:
     async def test_returns_summaries(

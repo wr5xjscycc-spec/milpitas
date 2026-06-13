@@ -43,7 +43,7 @@ class GamificationEngine:
                 )
                 events.append(event)
                 await self._publish_reward(session_id, event)
-                await self._add_session_stars(session_id, 10)
+                await self._add_session_stars(session_id, child_id, 10)
                 focus_streak = 0
                 await self._check_badges(child_id, session_id=session_id)
         elif sample.score < 0.35:
@@ -81,7 +81,7 @@ class GamificationEngine:
                 )
                 events.append(event)
                 await self._publish_reward(session_id, event)
-                await self._add_session_stars(session_id, 15)
+                await self._add_session_stars(session_id, child_id, 15)
 
             if correct_streak >= 5:
                 value = 20 * correct_streak
@@ -94,7 +94,7 @@ class GamificationEngine:
                 )
                 events.append(event)
                 await self._publish_reward(session_id, event)
-                await self._add_session_stars(session_id, value)
+                await self._add_session_stars(session_id, child_id, value)
 
             last_outcome = await self._get_last_concept_outcome(
                 session_id, grade.concept_id
@@ -110,7 +110,7 @@ class GamificationEngine:
                 )
                 events.append(event)
                 await self._publish_reward(session_id, event)
-                await self._add_session_stars(session_id, 30)
+                await self._add_session_stars(session_id, child_id, 30)
         else:
             correct_streak = 0
 
@@ -127,7 +127,7 @@ class GamificationEngine:
             )
             events.append(event)
             await self._publish_reward(session_id, event)
-            await self._add_session_stars(session_id, 25)
+            await self._add_session_stars(session_id, child_id, 25)
 
         await self.redis.hset(
             f"game:{session_id}:concept_outcomes",
@@ -179,12 +179,6 @@ class GamificationEngine:
         )
 
     async def flush_session(self, session_id: str, child_id: str) -> None:
-        session_stars = int(
-            await self.redis.get(f"game:{session_id}:session_stars") or 0
-        )
-        if session_stars > 0:
-            await self.redis.incrby(f"game:{child_id}:total_stars", session_stars)
-
         keys = [
             f"game:{session_id}:focus_streak",
             f"game:{session_id}:correct_streak",
@@ -203,8 +197,9 @@ class GamificationEngine:
         await self.redis.rpush(f"game:{session_id}:rewards", payload)
         await self.redis.publish(f"game:{session_id}:rewards", payload)
 
-    async def _add_session_stars(self, session_id: str, value: int) -> None:
+    async def _add_session_stars(self, session_id: str, child_id: str, value: int) -> None:
         await self.redis.incrby(f"game:{session_id}:session_stars", value)
+        await self.redis.incrby(f"game:{child_id}:total_stars", value)
 
     async def _get_last_concept_outcome(
         self, session_id: str, concept_id: str

@@ -299,7 +299,7 @@ class TestBadgeUnlock:
 
 
 class TestFlushSession:
-    async def test_flush_adds_session_stars_to_lifetime(
+    async def test_does_not_double_count_total_stars(
         self, engine: GamificationEngine, redis
     ):
         sid = "session-1"
@@ -311,7 +311,7 @@ class TestFlushSession:
         await engine.flush_session(sid, cid)
 
         total = int(await redis.get(f"game:{cid}:total_stars") or 0)
-        assert total == 100
+        assert total == 25
 
     async def test_flush_clears_session_keys(self, engine: GamificationEngine, redis):
         sid = "session-1"
