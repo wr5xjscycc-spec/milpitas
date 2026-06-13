@@ -277,6 +277,56 @@ async def rewards_ws(websocket: WebSocket, sid: str, redis: Any = Depends(get_re
         await pubsub.close()
 
 
+@app.websocket("/sessions/{sid}/screen")
+async def screen_ws(
+    sid: str,
+    websocket: WebSocket,
+    runtime: Any = Depends(get_runtime),
+):
+    await websocket.accept()
+    try:
+        while True:
+            raw = await websocket.receive_json()
+            from echomind.schemas.models import ScreenFrame
+
+            frame_data = dict(raw)
+            frame_data["session_id"] = sid
+            frame = ScreenFrame.model_validate(frame_data)
+            sample = await runtime.process_screen_frame(sid, frame)
+            await websocket.send_json(sample.model_dump(mode="json"))
+    except WebSocketDisconnect:
+        pass
+
+
+@app.get("/sessions/{sid}/screen/latest", dependencies=[Depends(verify_api_key)])
+async def get_screen_latest(sid: str, redis: Any = Depends(get_redis)):
+    from echomind.schemas.models import ScreenSample
+
+    raw = await redis.get(f"session:{sid}:screen_latest")
+    if raw is None:
+        raise HTTPException(status_code=404, detail="No screen data for session")
+    return ScreenSample.model_validate_json(raw)
+
+
+@app.post("/sessions/{sid}/clips", dependencies=[Depends(verify_api_key)])
+async def upload_clip(
+    sid: str,
+    clip: UploadFile,
+    trigger: str = Form("session_end"),
+    t: str = Form(""),
+):
+    safe_ts = (t or str(int(time.time()))).replace(":", "-")
+    safe_trigger = trigger.replace("/", "_").replace(" ", "-") or "clip"
+    safe_filename = Path(clip.filename or "clip.webm").name
+    filename = f"{safe_ts}-{safe_trigger}-{safe_filename}"
+    session_dir = Path(CLIPS_DIR) / sid
+    session_dir.mkdir(parents=True, exist_ok=True)
+    path = session_dir / filename
+    contents = await clip.read()
+    path.write_bytes(contents)
+    return {"path": str(path), "size": len(contents)}
+
+
 @app.get("/sessions/{sid}/powerups", dependencies=[Depends(verify_api_key)])
 async def get_session_powerups(
     sid: str,
