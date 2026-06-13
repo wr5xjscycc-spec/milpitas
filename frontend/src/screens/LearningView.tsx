@@ -76,7 +76,9 @@ export default function LearningView({ onEnd }: Props) {
           addEngagement(data.score)
           setEngDots(Math.round(data.score * 5))
         }
-      } catch {}
+      } catch (error) {
+        void error
+      }
     }
 
     screenWs.current = new WebSocket(`${WS_BASE}/sessions/${sessionId}/screen`)
@@ -84,7 +86,9 @@ export default function LearningView({ onEnd }: Props) {
       try {
         const d = JSON.parse(e.data)
         setScreenSample(d.zone_accuracy ?? 0, d.miss_rate ?? 0, d.cursor_entropy ?? 0)
-      } catch {}
+      } catch (error) {
+        void error
+      }
     }
 
     rewardWs.current = new WebSocket(`${WS_BASE}/sessions/${sessionId}/game/rewards`)
@@ -96,7 +100,9 @@ export default function LearningView({ onEnd }: Props) {
         setLatestReward({ ...r })
         setMood('celebrate')
         setTimeout(() => setMood('idle'), 1200)
-      } catch {}
+      } catch (error) {
+        void error
+      }
     }
 
     // Poll game state every 5s
@@ -112,7 +118,7 @@ export default function LearningView({ onEnd }: Props) {
       rewardWs.current?.close()
       clearInterval(poll)
     }
-  }, [sessionId])
+  }, [sessionId, childId, multiplier, addEngagement, addReward, setGameState, setScreenSample, setLatestReward, setMood, setEngDots])
 
   // Send screen frame on click
   const sendScreenFrame = useCallback((zoneIdx: number, isCorrect: boolean) => {

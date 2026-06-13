@@ -1,22 +1,13 @@
 import { motion, AnimatePresence } from 'framer-motion'
-import { useEffect, useState } from 'react'
 import { Star } from 'lucide-react'
 import type { RewardEvent } from '../stores/session'
 
 export default function RewardBurst({ reward }: { reward: RewardEvent | null }) {
-  const [visible, setVisible] = useState(false)
-
-  useEffect(() => {
-    if (!reward) return
-    setVisible(true)
-    const t = setTimeout(() => setVisible(false), 2200)
-    return () => clearTimeout(t)
-  }, [reward?.id])
-
   return (
     <AnimatePresence>
-      {visible && reward && (
+      {reward && (
         <motion.div
+          key={reward.id}
           initial={{ opacity: 0, scale: 0.6, y: 40 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.8, y: -30 }}

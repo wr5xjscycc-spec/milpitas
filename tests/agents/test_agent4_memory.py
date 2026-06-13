@@ -521,6 +521,9 @@ class TestChildProfileComputation:
         assert cp.concept_mastery["counting_1_5"] == MasteryStatus.progressing
         assert cp.avg_session_depth_s >= 0
         assert cp.time_of_day_pattern is not None
+        assert cp.total_xp == 10
+        assert cp.streak_days == 1
+        assert cp.last_session_date == datetime.now(timezone.utc).date().isoformat()
         assert cp.updated_at is not None
 
 
@@ -562,6 +565,11 @@ class TestDBPersistence:
         assert profile is not None
         assert "counting_1_5" in profile.concept_mastery
         assert len(profile.modality_weights) == 5
+        assert profile.total_xp == 10
+        assert profile.streak_days == 1
+        assert (
+            profile.last_session_date == datetime.now(timezone.utc).date().isoformat()
+        )
 
     @pytest.mark.asyncio
     async def test_inserts_session_record(
@@ -674,6 +682,8 @@ class TestDBPersistence:
         profile = profiles[0]
         assert "shape_recognition" in profile.concept_mastery
         assert profile.avg_session_depth_s > 0
+        assert profile.total_xp == 20
+        assert profile.streak_days == 1
 
     @pytest.mark.asyncio
     async def test_inserts_teacher_summary_and_parent_update(

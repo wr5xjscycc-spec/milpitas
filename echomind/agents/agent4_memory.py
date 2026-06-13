@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -110,6 +110,9 @@ class MemoryAgent:
             }
             existing.avg_session_depth_s = new_profile.avg_session_depth_s
             existing.time_of_day_pattern = new_profile.time_of_day_pattern
+            existing.total_xp = new_profile.total_xp
+            existing.streak_days = new_profile.streak_days
+            existing.last_session_date = new_profile.last_session_date
             existing.updated_at = new_profile.updated_at
         else:
             model = ChildProfileModel(
@@ -121,6 +124,9 @@ class MemoryAgent:
                 },
                 avg_session_depth_s=new_profile.avg_session_depth_s,
                 time_of_day_pattern=new_profile.time_of_day_pattern,
+                total_xp=new_profile.total_xp,
+                streak_days=new_profile.streak_days,
+                last_session_date=new_profile.last_session_date,
                 updated_at=new_profile.updated_at,
             )
             self.db_session.add(model)
@@ -208,12 +214,42 @@ class MemoryAgent:
             existing_tod,
         )
 
+        session_xp = sum(
+            10
+            for g in session_record.grade_results
+            if g.outcome == GradeOutcome.correct
+        )
+        mastery_bonuses = sum(
+            50 for v in concept_mastery.values() if v == MasteryStatus.mastered
+        )
+        session_xp += mastery_bonuses
+        total_xp = (existing.total_xp if existing else 0) + session_xp
+
+        today_str = now.date().isoformat()
+        last_date_str = existing.last_session_date if existing else None
+
+        if last_date_str is None:
+            streak_days = 1
+        else:
+            last_date = date.fromisoformat(last_date_str)
+            today = date.fromisoformat(today_str)
+            delta = (today - last_date).days
+            if delta == 0:
+                streak_days = existing.streak_days if existing else 1
+            elif delta == 1:
+                streak_days = (existing.streak_days if existing else 0) + 1
+            else:
+                streak_days = 1
+
         return ChildProfile(
             child_id=child_id,
             modality_weights=modality_weights,
             concept_mastery=concept_mastery,
             avg_session_depth_s=avg_session_depth_s,
             time_of_day_pattern=tod_pattern,
+            total_xp=total_xp,
+            streak_days=streak_days,
+            last_session_date=now.date().isoformat(),
             updated_at=now,
         )
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts'
-import { Activity, Star, Zap, Target, TrendingUp, Radio } from 'lucide-react'
+import { Activity, BookOpen, FileText, Heart, Star, Zap, Target, TrendingUp, Radio } from 'lucide-react'
 import { useSession } from '../stores/session'
 import { WS_BASE, getGameState, getLevel } from '../api/client'
 import StarField from '../components/StarField'
@@ -35,6 +35,7 @@ function Label({ children }: { children: React.ReactNode }) {
 export default function Dashboard() {
   const { sessionId, childId, childName, engagementScore, engagementHistory,
     rewardFeed, totalStars, level, multiplier, zoneAccuracy, missRate,
+    teacherSummary, parentUpdate, elofMappings,
     addEngagement, addReward, setGameState } = useSession()
 
   const rewardWs = useRef<WebSocket | null>(null)
@@ -45,7 +46,12 @@ export default function Dashboard() {
 
     signalWs.current = new WebSocket(`${WS_BASE}/sessions/${sessionId}/signals`)
     signalWs.current.onmessage = (e) => {
-      try { const d = JSON.parse(e.data); if (d.score !== undefined) addEngagement(d.score) } catch {}
+      try {
+        const d = JSON.parse(e.data)
+        if (d.score !== undefined) addEngagement(d.score)
+      } catch (error) {
+        void error
+      }
     }
 
     rewardWs.current = new WebSocket(`${WS_BASE}/sessions/${sessionId}/game/rewards`)
@@ -53,7 +59,9 @@ export default function Dashboard() {
       try {
         const r = JSON.parse(e.data)
         addReward({ ...r, id: `${Date.now()}`, ts: new Date().toISOString() })
-      } catch {}
+      } catch (error) {
+        void error
+      }
     }
 
     const poll = setInterval(async () => {
@@ -67,7 +75,7 @@ export default function Dashboard() {
       rewardWs.current?.close()
       clearInterval(poll)
     }
-  }, [sessionId])
+  }, [sessionId, childId, multiplier, addEngagement, addReward, setGameState])
 
   const chartData = engagementHistory.slice(-30).map((p, i) => ({ i, score: Math.round(p.score * 100) }))
 
@@ -109,8 +117,22 @@ export default function Dashboard() {
         )}
       </div>
 
-      {/* Grid */}
-      <div style={{
+      {!sessionId && (
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
+          <GlassCard style={{ textAlign: 'center', padding: '48px 32px' }}>
+            <Activity size={32} color="var(--muted)" style={{ marginBottom: 16 }} />
+            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, color: 'var(--cream)', fontSize: 18, marginBottom: 8 }}>
+              No active session
+            </div>
+            <div style={{ fontFamily: 'var(--font-label)', color: 'var(--muted)', fontSize: 13 }}>
+              Start a learning session to see data here
+            </div>
+          </GlassCard>
+        </div>
+      )}
+
+      {sessionId && (
+        <div style={{
         position: 'relative', zIndex: 1,
         display: 'grid', gridTemplateColumns: '1fr 1.4fr',
         gap: 20, padding: '24px 32px', maxWidth: 1200, margin: '0 auto',
@@ -166,6 +188,45 @@ export default function Dashboard() {
             ))}
           </GlassCard>
 
+          <GlassCard>
+            <Label><BookOpen size={11} style={{ display: 'inline', marginRight: 6 }} />ELOF Domains</Label>
+            {[
+              { domain: 'Mathematics', key: 'math', color: 'var(--teal)' },
+              { domain: 'Language & Literacy', key: 'reading', color: 'var(--peach)' },
+              { domain: 'Approaches to Learning', key: 'approaches', color: 'var(--sage)' },
+            ].map(({ domain, key, color }) => {
+              const status = elofMappings[domain] || elofMappings[key] || null
+              const pct = status === 'progressing' ? 75
+                : status === 'mastered' ? 100
+                  : status === 'needs revisit' ? 35
+                    : 20
+              return (
+                <div key={domain} style={{ marginBottom: 14 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                    <span style={{ fontFamily: 'var(--font-label)', fontSize: 12, color: 'var(--muted)' }}>{domain}</span>
+                    <span style={{ fontFamily: 'var(--font-label)', fontSize: 12, color, textTransform: 'capitalize' }}>
+                      {status || 'not started'}
+                    </span>
+                  </div>
+                  <div
+                    role="progressbar"
+                    aria-valuenow={pct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={`${domain} progress`}
+                    style={{ height: 6, borderRadius: 9999, background: 'rgba(255,255,255,0.06)' }}
+                  >
+                    <motion.div
+                      animate={{ width: `${pct}%` }}
+                      transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+                      style={{ height: '100%', borderRadius: 9999, background: color }}
+                    />
+                  </div>
+                </div>
+              )
+            })}
+          </GlassCard>
+
           {/* Child info */}
           <GlassCard>
             <Label>Active Session</Label>
@@ -201,6 +262,36 @@ export default function Dashboard() {
 
         {/* Right column */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+          {teacherSummary && (
+            <GlassCard>
+              <Label><FileText size={11} style={{ display: 'inline', marginRight: 6 }} />Teacher Summary</Label>
+              <p style={{
+                fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--cream)',
+                lineHeight: 1.6, margin: 0,
+              }}>
+                {teacherSummary}
+              </p>
+              {parentUpdate && (
+                <>
+                  <div style={{ height: 1, background: 'var(--border)', margin: '16px 0' }} />
+                  <Label><Heart size={11} style={{ display: 'inline', marginRight: 6 }} />Parent Update</Label>
+                  <p style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'var(--muted)', lineHeight: 1.6, margin: 0 }}>
+                    {parentUpdate}
+                  </p>
+                </>
+              )}
+            </GlassCard>
+          )}
+
+          {!teacherSummary && sessionId && (
+            <GlassCard>
+              <Label>Teacher Summary</Label>
+              <div style={{ color: 'var(--muted)', fontFamily: 'var(--font-label)', fontSize: 13 }}>
+                Generating after session ends...
+              </div>
+            </GlassCard>
+          )}
 
           {/* Live reward feed */}
           <GlassCard style={{ flex: 1 }}>
@@ -268,7 +359,8 @@ export default function Dashboard() {
             </div>
           </GlassCard>
         </div>
-      </div>
+        </div>
+      )}
 
       <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }`}</style>
     </div>

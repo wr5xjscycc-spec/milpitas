@@ -6,15 +6,37 @@ from typing import Any
 from echomind.gamification.messages import get_reward_message
 from echomind.schemas.enums import GradeOutcome
 from echomind.schemas.gamification import (
+    LEVEL_NAMES,
     ComboEvent,
     GameState,
-    LEVEL_NAMES,
     PowerUp,
     PowerUpType,
     RewardEvent,
     StarType,
 )
-from echomind.schemas.models import EngagementSample, GradeResult
+from echomind.schemas.models import EngagementSample, GradeResult, ScreenSample
+
+
+def xp_level_name(total_xp: int) -> str:
+    if total_xp < 50:
+        return "Seedling"
+    if total_xp < 150:
+        return "Explorer"
+    if total_xp < 350:
+        return "Thinker"
+    if total_xp < 700:
+        return "Scholar"
+    if total_xp < 1200:
+        return "Champion"
+    return "Genius"
+
+
+def xp_to_next_level(total_xp: int) -> int:
+    thresholds = [50, 150, 350, 700, 1200]
+    for threshold in thresholds:
+        if total_xp < threshold:
+            return threshold - total_xp
+    return 0
 
 
 class GamificationEngine:
@@ -118,7 +140,7 @@ class GamificationEngine:
         self,
         session_id: str,
         child_id: str,
-        sample: "ScreenSample",
+        sample: ScreenSample,
     ) -> list[RewardEvent]:
         now = datetime.now(timezone.utc)
         events: list[RewardEvent] = []

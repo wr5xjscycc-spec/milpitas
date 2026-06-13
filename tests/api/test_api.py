@@ -265,6 +265,9 @@ class TestGetProfile:
                 avg_session_depth_s=300.0,
                 time_of_day_pattern={},
                 updated_at=T0,
+                total_xp=350,
+                streak_days=2,
+                last_session_date="2026-06-13",
             )
         )
         test_db_session.commit()
@@ -274,6 +277,9 @@ class TestGetProfile:
         data = resp.json()
         assert data["child_id"] == "child-1"
         assert data["avg_session_depth_s"] == 300.0
+        assert data["total_xp"] == 350
+        assert data["streak_days"] == 2
+        assert data["last_session_date"] == "2026-06-13"
 
     def test_not_found(self, client: TestClient, override_db: Any) -> None:
         resp = client.get("/children/nonexistent/profile")

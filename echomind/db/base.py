@@ -23,6 +23,9 @@ class ChildProfileModel(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )
+    total_xp: Mapped[int] = mapped_column(Integer, default=0)
+    streak_days: Mapped[int] = mapped_column(Integer, default=0)
+    last_session_date: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
 
 class SessionRecordModel(Base):

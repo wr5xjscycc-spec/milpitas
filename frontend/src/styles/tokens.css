@@ -50,3 +50,10 @@ body {
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 3px; }
+
+:root {
+  --xp-float-duration: 1s;
+  --correct-flash: #4ade80;
+  --incorrect-flash: #f87171;
+  --streak-gold: #fbbf24;
+}

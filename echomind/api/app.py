@@ -11,16 +11,19 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from echomind.agents.agent6_question_generator import QuestionGeneratorAgent
 from echomind.api.auth import verify_api_key
 from echomind.config import Settings
 from echomind.db.base import ChildProfileModel, ParentUpdateModel, TeacherSummaryModel
 from echomind.db.session import get_session as _get_db_session
+from echomind.gamification.engine import xp_level_name, xp_to_next_level
 from echomind.schemas.gamification import ComboEvent, PowerUpType, RewardEvent
 from echomind.schemas.models import (
     ChildProfile,
     GradeResult,
     ModalityShift,
     ParentUpdate,
+    QuestionBatch,
     SignalFrame,
     TeacherSummary,
 )
@@ -43,6 +46,13 @@ class CreateSessionRequest(BaseModel):
 
 class CreateSessionResponse(BaseModel):
     session_id: str
+
+
+class GenerateQuestionsRequest(BaseModel):
+    concept_id: str
+    mastery_level: str = "not_started"
+    prior_wrong_answers: list[str] = []
+    child_age: int = 5
 
 
 async def get_runtime() -> Any:
@@ -122,6 +132,22 @@ async def create_session(
 ):
     session_id = await runtime.start_session(body.child_id)
     return CreateSessionResponse(session_id=session_id)
+
+
+@app.post("/sessions/{sid}/questions", response_model=QuestionBatch, dependencies=[Depends(verify_api_key)])
+async def generate_questions(
+    sid: str,
+    body: GenerateQuestionsRequest,
+    runtime: Any = Depends(get_runtime),
+    redis: Any = Depends(get_redis),
+) -> QuestionBatch:
+    agent = QuestionGeneratorAgent(runtime._llm_router, redis)
+    return await agent.generate(
+        concept_id=body.concept_id,
+        mastery_level=body.mastery_level,
+        prior_wrong_answers=body.prior_wrong_answers,
+        child_age=body.child_age,
+    )
 
 
 @app.websocket("/sessions/{sid}/signals")
@@ -232,6 +258,9 @@ async def get_child_profile(
         avg_session_depth_s=row.avg_session_depth_s,
         time_of_day_pattern=row.time_of_day_pattern,
         updated_at=row.updated_at,
+        total_xp=getattr(row, "total_xp", 0) or 0,
+        streak_days=getattr(row, "streak_days", 0) or 0,
+        last_session_date=getattr(row, "last_session_date", None),
     )
 
 
@@ -385,3 +414,103 @@ async def activate_powerup(
     if powerup is None:
         raise HTTPException(404, "no unused power-up found")
     return powerup.model_dump(mode="json")
+
+
+PERSEUS_DIR = Path(__file__).resolve().parent.parent / "data" / "perseus_items"
+
+
+def _parse_perseus_item(item_id: str, concept_id: str, raw: dict) -> dict | None:
+    """Extract question text + choices from Perseus JSON."""
+    question_block = raw.get("question", {})
+    content = question_block.get("content", "")
+    widgets = question_block.get("widgets", {})
+
+    question_text = re.sub(r"\[\[☃[^\]]+\]\]", "", content).strip()
+
+    radio_widget = next(
+        (w for w in widgets.values() if w.get("type") in ("image-radio", "radio")),
+        None,
+    )
+    if not radio_widget:
+        return None
+
+    choices_raw = radio_widget.get("options", {}).get("choices", [])
+    choices = []
+    for choice in choices_raw:
+        choice_content = choice.get("content", "")
+        ref_match = re.search(r"\[\[☃\s+(\S+)\s+\d+\]\]", choice_content)
+        if ref_match:
+            ref_id = ref_match.group(1)
+            ref_widget = widgets.get(ref_id, {})
+            label = ref_widget.get("options", {}).get("alt", choice_content)
+        else:
+            label = (
+                re.sub(r"\[\[☃[^\]]+\]\]", "", choice_content).strip()
+                or choice_content
+            )
+        choices.append({"label": label, "correct": bool(choice.get("correct", False))})
+
+    if not choices:
+        return None
+
+    return {
+        "item_id": item_id,
+        "concept_id": concept_id,
+        "question": question_text or f"Question from {concept_id}",
+        "choices": choices,
+    }
+
+
+@app.get("/concepts/{concept_id}/items", dependencies=[Depends(verify_api_key)])
+async def get_concept_items(concept_id: str):
+    files = sorted(PERSEUS_DIR.glob(f"{concept_id}_item_*.json"))
+    if not files:
+        raise HTTPException(404, f"No items found for concept '{concept_id}'")
+
+    items = []
+    for f in files:
+        raw = json.loads(f.read_text())
+        parsed = _parse_perseus_item(f.stem, concept_id, raw)
+        if parsed:
+            items.append(parsed)
+
+    return {"concept_id": concept_id, "items": items}
+
+
+@app.get("/children/{child_id}/mastery", dependencies=[Depends(verify_api_key)])
+async def get_child_mastery(child_id: str, db: Session = Depends(get_db)):
+    row = db.execute(
+        select(ChildProfileModel).where(ChildProfileModel.child_id == child_id)
+    ).scalar_one_or_none()
+    if not row:
+        return {"child_id": child_id, "mastery": {}}
+    return {"child_id": child_id, "mastery": dict(row.concept_mastery)}
+
+
+@app.get("/children/{child_id}/stats", dependencies=[Depends(verify_api_key)])
+async def get_child_stats(child_id: str, db: Session = Depends(get_db)):
+    row = db.execute(
+        select(ChildProfileModel).where(ChildProfileModel.child_id == child_id)
+    ).scalar_one_or_none()
+
+    if not row:
+        return {
+            "child_id": child_id,
+            "streak_days": 0,
+            "total_xp": 0,
+            "level_name": xp_level_name(0),
+            "xp_to_next": xp_to_next_level(0),
+        }
+
+    total_xp = getattr(row, "total_xp", 0) or 0
+    streak_days = getattr(row, "streak_days", 0) or 0
+    level_name = xp_level_name(total_xp)
+    xp_to_next = xp_to_next_level(total_xp)
+
+    return {
+        "child_id": child_id,
+        "streak_days": streak_days,
+        "total_xp": total_xp,
+        "level_name": level_name,
+        "xp_to_next": xp_to_next,
+    }

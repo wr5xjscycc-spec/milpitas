@@ -5,7 +5,11 @@ from datetime import datetime, timezone
 import pytest
 from fakeredis.aioredis import FakeRedis
 
-from echomind.gamification.engine import GamificationEngine
+from echomind.gamification.engine import (
+    GamificationEngine,
+    xp_level_name,
+    xp_to_next_level,
+)
 from echomind.schemas.enums import GradeOutcome
 from echomind.schemas.gamification import StarType
 from echomind.schemas.models import EngagementSample, GradeResult
@@ -330,6 +334,27 @@ class TestFlushSession:
         assert await redis.get(f"game:{sid}:correct_streak") is None
         assert await redis.get(f"game:{sid}:multiplier") is None
         assert await redis.get(f"game:{sid}:focus_windows") is None
+
+
+def test_xp_level_helpers() -> None:
+    assert xp_level_name(0) == "Seedling"
+    assert xp_level_name(49) == "Seedling"
+    assert xp_level_name(50) == "Explorer"
+    assert xp_level_name(149) == "Explorer"
+    assert xp_level_name(150) == "Thinker"
+    assert xp_level_name(349) == "Thinker"
+    assert xp_level_name(350) == "Scholar"
+    assert xp_level_name(699) == "Scholar"
+    assert xp_level_name(700) == "Champion"
+    assert xp_level_name(1199) == "Champion"
+    assert xp_level_name(1200) == "Genius"
+
+    assert xp_to_next_level(0) == 50
+    assert xp_to_next_level(49) == 1
+    assert xp_to_next_level(50) == 100
+    assert xp_to_next_level(150) == 200
+    assert xp_to_next_level(1200) == 0
+    assert xp_to_next_level(2000) == 0
 
 
 class TestGetGameState:

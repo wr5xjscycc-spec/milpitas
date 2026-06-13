@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { motion } from 'framer-motion'
 
 const PALETTE = [
@@ -9,19 +10,21 @@ const PALETTE = [
 
 interface Props {
   label: string
-  icon?: React.ReactNode
+  icon?: ReactNode
+  ariaLabel?: string
   index: number
   onClick: () => void
   disabled?: boolean
   correct?: boolean | null
 }
 
-export default function AnswerBubble({ label, icon, index, onClick, disabled, correct }: Props) {
+export default function AnswerBubble({ label, icon, ariaLabel, index, onClick, disabled, correct }: Props) {
   const col = PALETTE[index % 4]
   const bgColor = correct === true ? '#7EC8A4' : correct === false ? '#E8A0BF' : col.bg
 
   return (
     <motion.button
+      aria-label={ariaLabel || label || undefined}
       whileHover={!disabled ? { scale: 1.04, y: -4 } : {}}
       whileTap={!disabled ? { scale: 0.93 } : {}}
       transition={{ type: 'spring', stiffness: 420, damping: 22 }}

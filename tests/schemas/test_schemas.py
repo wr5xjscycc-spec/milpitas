@@ -254,12 +254,18 @@ class TestChildProfile:
             avg_session_depth_s=840.0,
             time_of_day_pattern={"morning": 0.8, "afternoon": 0.6},
             updated_at=t,
+            total_xp=250,
+            streak_days=3,
+            last_session_date="2026-06-13",
         )
         dumped = obj.model_dump_json()
         restored = ChildProfile.model_validate_json(dumped)
         assert restored.child_id == "child_001"
         assert restored.concept_mastery["counting_1_5"] == MasteryStatus.mastered
         assert restored.avg_session_depth_s == 840.0
+        assert restored.total_xp == 250
+        assert restored.streak_days == 3
+        assert restored.last_session_date == "2026-06-13"
 
 
 class TestSessionRecord:

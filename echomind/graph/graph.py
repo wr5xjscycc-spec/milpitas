@@ -75,6 +75,9 @@ def _make_curriculum_node(llm_router: Any, redis: Any, db_session_factory: Any):
                         avg_session_depth_s=model.avg_session_depth_s or 0.0,
                         time_of_day_pattern=dict(model.time_of_day_pattern or {}),
                         updated_at=model.updated_at or datetime.now(timezone.utc),
+                        total_xp=getattr(model, "total_xp", 0) or 0,
+                        streak_days=getattr(model, "streak_days", 0) or 0,
+                        last_session_date=getattr(model, "last_session_date", None),
                     )
                 else:
                     profile = ChildProfile(

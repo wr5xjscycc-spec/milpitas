@@ -1,8 +1,7 @@
 from datetime import datetime
+from enum import Enum
 
 from pydantic import BaseModel
-
-from enum import Enum
 
 from echomind.schemas.enums import (
     Domain,
@@ -140,6 +139,9 @@ class ChildProfile(BaseModel):
     avg_session_depth_s: float = 0.0
     time_of_day_pattern: dict[str, float] = {}
     updated_at: datetime
+    total_xp: int = 0
+    streak_days: int = 0
+    last_session_date: str | None = None
 
 
 class SessionRecord(BaseModel):
@@ -173,3 +175,18 @@ class ParentUpdate(BaseModel):
     child_id: str
     text: str
     generated_at: datetime
+
+
+class GeneratedQuestion(BaseModel):
+    type: str
+    prompt: str
+    options: list[str]
+    correct_index: int | None = None
+    correct_order: list[int] | None = None
+    explanation: str
+
+
+class QuestionBatch(BaseModel):
+    concept_id: str
+    questions: list[GeneratedQuestion]
+

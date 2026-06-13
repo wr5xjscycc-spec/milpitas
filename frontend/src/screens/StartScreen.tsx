@@ -6,7 +6,7 @@ import EchoMascot from '../components/EchoMascot'
 import { createSession } from '../api/client'
 import { useSession } from '../stores/session'
 
-interface Props { onStart: (sessionId: string, childId: string) => void }
+interface Props { onStart: (sessionId: string, childId: string, mode?: 'path' | 'forest' | 'learn') => void }
 
 export default function StartScreen({ onStart }: Props) {
   const [name, setName] = useState('')
@@ -22,8 +22,8 @@ export default function StartScreen({ onStart }: Props) {
       const childId = `child_${name.trim().toLowerCase().replace(/\s+/g, '_')}`
       const { session_id } = await createSession(childId)
       setSession(session_id, childId, name.trim())
-      onStart(session_id, childId)
-    } catch (e) {
+      onStart(session_id, childId, 'path')
+    } catch {
       setError('Could not connect to EchoMind. Is the server running?')
     } finally {
       setLoading(false)
@@ -164,6 +164,35 @@ export default function StartScreen({ onStart }: Props) {
               {error}
             </p>
           )}
+          <motion.button
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.96 }}
+            onClick={() => {
+              if (!name.trim()) return
+              setLoading(true)
+              setError('')
+              const childId = `child_${name.trim().toLowerCase().replace(/\s+/g, '_')}`
+              createSession(childId).then(({ session_id }) => {
+                setSession(session_id, childId, name.trim())
+                onStart(session_id, childId, 'learn')
+              }).catch(() => setError('Could not connect to EchoMind. Is the server running?')).finally(() => setLoading(false))
+            }}
+            disabled={loading || !name.trim()}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: 'var(--teal)',
+              fontFamily: 'var(--font-label)',
+              fontSize: 13,
+              cursor: name.trim() ? 'pointer' : 'default',
+              textDecoration: 'underline',
+              textDecorationColor: 'var(--teal)',
+              textUnderlineOffset: 4,
+              marginTop: 8,
+            }}
+          >
+            Classic Mode
+          </motion.button>
         </motion.div>
       </div>
     </div>

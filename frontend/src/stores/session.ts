@@ -15,6 +15,8 @@ interface SessionState {
   childName: string
   totalStars: number
   sessionStars: number
+  xp: number
+  streak: number
   level: string
   multiplier: number
   engagementScore: number
@@ -25,13 +27,19 @@ interface SessionState {
   cursorEntropy: number
   concept: string
   question: string
+  teacherSummary: string | null
+  parentUpdate: string | null
+  elofMappings: Record<string, string>
 
   setSession: (sessionId: string, childId: string, childName: string) => void
   addEngagement: (score: number) => void
   addReward: (r: RewardEvent) => void
+  addXP: (amount: number) => void
+  setStreak: (days: number) => void
   setGameState: (stars: number, level: string, multiplier: number) => void
   setScreenSample: (accuracy: number, miss: number, entropy: number) => void
   setQuestion: (concept: string, question: string) => void
+  setSummary: (teacher: string, parent: string, elof: Record<string, string>) => void
   reset: () => void
 }
 
@@ -41,6 +49,8 @@ export const useSession = create<SessionState>((set) => ({
   childName: '',
   totalStars: 0,
   sessionStars: 0,
+  xp: 0,
+  streak: 0,
   level: 'Seedling',
   multiplier: 1,
   engagementScore: 0.5,
@@ -51,6 +61,9 @@ export const useSession = create<SessionState>((set) => ({
   cursorEntropy: 0,
   concept: 'letters',
   question: 'What sound does the letter A make?',
+  teacherSummary: null,
+  parentUpdate: null,
+  elofMappings: {},
 
   setSession: (sessionId, childId, childName) =>
     set({ sessionId, childId, childName }),
@@ -70,6 +83,12 @@ export const useSession = create<SessionState>((set) => ({
       sessionStars: s.sessionStars + r.stars,
     })),
 
+  addXP: (amount) =>
+    set((s) => ({ xp: s.xp + amount })),
+
+  setStreak: (days) =>
+    set({ streak: days }),
+
   setGameState: (stars, level, multiplier) =>
     set({ totalStars: stars, level, multiplier }),
 
@@ -78,11 +97,15 @@ export const useSession = create<SessionState>((set) => ({
 
   setQuestion: (concept, question) => set({ concept, question }),
 
+  setSummary: (teacher, parent, elof) =>
+    set({ teacherSummary: teacher, parentUpdate: parent, elofMappings: elof }),
+
   reset: () =>
     set({
       sessionId: null, childId: null, childName: '',
-      totalStars: 0, sessionStars: 0, level: 'Seedling', multiplier: 1,
+      totalStars: 0, sessionStars: 0, xp: 0, streak: 0, level: 'Seedling', multiplier: 1,
       engagementScore: 0.5, engagementHistory: [], rewardFeed: [],
       zoneAccuracy: 0, missRate: 0, cursorEntropy: 0,
+      teacherSummary: null, parentUpdate: null, elofMappings: {},
     }),
 }))
