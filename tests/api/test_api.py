@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from echomind.api.app import (
     app,
     get_db,
+    get_redis,
     get_runtime,
 )
 from echomind.db.base import (
@@ -110,6 +111,20 @@ def override_db(test_db_session: Session) -> Any:
     app.dependency_overrides[get_db] = lambda: test_db_session
     yield
     app.dependency_overrides.pop(get_db, None)
+
+
+@pytest.fixture
+def shared_fake_redis():
+    from fakeredis.aioredis import FakeRedis
+
+    return FakeRedis()
+
+
+@pytest.fixture
+def override_redis(shared_fake_redis) -> Any:
+    app.dependency_overrides[get_redis] = lambda: shared_fake_redis
+    yield
+    app.dependency_overrides.pop(get_redis, None)
 
 
 @pytest.fixture
@@ -267,7 +282,7 @@ class TestGetProfile:
 
 @pytest.mark.integration
 class TestModalityWebSocket:
-    async def test_modality_push(self, client: TestClient, override_runtime: Any) -> None:
+    def test_modality_push(self, client: TestClient) -> None:
         with client.websocket_connect("/sessions/test-sid/modality") as ws:
             from fakeredis.aioredis import FakeRedis
 
@@ -277,17 +292,21 @@ class TestModalityWebSocket:
             fake = FakeRedis()
             rstate = RedisState(fake)
 
-            await rstate.publish_modality_shift(
-                "test-sid",
-                ModalityShift(
-                    session_id="test-sid",
-                    t=T0,
-                    channel=ModalityChannel.rhythm_led,
-                    intensity=0.7,
-                    reason="engagement drop",
-                    triggered_by=InterventionTrigger.debounce,
-                ),
+            import asyncio
+
+            asyncio.run(
+                rstate.publish_modality_shift(
+                    "test-sid",
+                    ModalityShift(
+                        session_id="test-sid",
+                        t=T0,
+                        channel=ModalityChannel.rhythm_led,
+                        intensity=0.7,
+                        reason="engagement drop",
+                        triggered_by=InterventionTrigger.debounce,
+                    ),
+                )
             )
-            received = ws.receive_json(timeout=5)
+            received = ws.receive_json()
             assert received["session_id"] == "test-sid"
             assert received["channel"] == "rhythm_led"

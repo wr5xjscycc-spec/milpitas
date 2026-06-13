@@ -58,11 +58,20 @@ def get_db() -> Generator[Session, None, None]:
     yield from _get_db_session()
 
 
-async def subscribe_modality(session_id: str) -> AsyncIterator[ModalityShift]:
+async def get_redis() -> AsyncIterator[Any]:
     from redis.asyncio import Redis as AsyncRedis
 
     settings = Settings()
     redis = AsyncRedis.from_url(settings.redis_url)
+    try:
+        yield redis
+    finally:
+        await redis.close()
+
+
+async def subscribe_modality(
+    session_id: str, redis: Any
+) -> AsyncIterator[ModalityShift]:
     pubsub = redis.pubsub()
     channel = f"session:{session_id}:modality"
     await pubsub.subscribe(channel)
@@ -112,10 +121,10 @@ async def signals_ws(
 
 
 @app.websocket("/sessions/{sid}/modality")
-async def modality_ws(websocket: WebSocket, sid: str):
+async def modality_ws(websocket: WebSocket, sid: str, redis: Any = Depends(get_redis)):
     await websocket.accept()
     try:
-        async for shift in subscribe_modality(sid):
+        async for shift in subscribe_modality(sid, redis):
             await websocket.send_json(shift.model_dump(mode="json"))
     except WebSocketDisconnect:
         pass
