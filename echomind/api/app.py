@@ -13,7 +13,7 @@ from echomind.api.auth import verify_api_key
 from echomind.config import Settings
 from echomind.db.base import ChildProfileModel, ParentUpdateModel, TeacherSummaryModel
 from echomind.db.session import get_session as _get_db_session
-from echomind.schemas.gamification import RewardEvent
+from echomind.schemas.gamification import ComboEvent, PowerUpType, RewardEvent
 from echomind.schemas.models import (
     ChildProfile,
     GradeResult,
@@ -77,6 +77,14 @@ async def get_redis() -> AsyncIterator[Any]:
         yield redis
     finally:
         await redis.close()
+
+
+async def get_gamification_engine(
+    redis: Any = Depends(get_redis),
+) -> Any:
+    from echomind.gamification.engine import GamificationEngine
+
+    return GamificationEngine(redis)
 
 
 async def subscribe_modality(
@@ -263,3 +271,63 @@ async def rewards_ws(websocket: WebSocket, sid: str, redis: Any = Depends(get_re
     finally:
         await pubsub.unsubscribe()
         await pubsub.close()
+
+
+@app.get("/sessions/{sid}/powerups", dependencies=[Depends(verify_api_key)])
+async def get_session_powerups(
+    sid: str,
+    engine: Any = Depends(get_gamification_engine),
+):
+    powerups = await engine.get_active_powerups(sid)
+    return [p.model_dump(mode="json") for p in powerups]
+
+
+@app.get("/children/{child_id}/level", dependencies=[Depends(verify_api_key)])
+async def get_child_level(
+    child_id: str,
+    engine: Any = Depends(get_gamification_engine),
+):
+    return await engine.get_level_info(child_id)
+
+
+@app.websocket("/sessions/{sid}/game/combos")
+async def combos_ws(
+    websocket: WebSocket,
+    sid: str,
+    redis: Any = Depends(get_redis),
+):
+    await websocket.accept()
+    pubsub = redis.pubsub()
+    channel = f"game:{sid}:combos"
+    await pubsub.subscribe(channel)
+
+    try:
+        async for msg in pubsub.listen():
+            if msg["type"] == "message":
+                data = msg["data"]
+                if isinstance(data, bytes):
+                    data = data.decode()
+                await websocket.send_json(
+                    ComboEvent.model_validate_json(data).model_dump(mode="json")
+                )
+    except WebSocketDisconnect:
+        pass
+    finally:
+        await pubsub.unsubscribe()
+        await pubsub.close()
+
+
+class ActivatePowerUpRequest(BaseModel):
+    power_up_type: PowerUpType
+
+
+@app.post("/sessions/{sid}/powerup/activate", dependencies=[Depends(verify_api_key)])
+async def activate_powerup(
+    sid: str,
+    body: ActivatePowerUpRequest,
+    engine: Any = Depends(get_gamification_engine),
+):
+    powerup = await engine.activate_powerup(sid, body.power_up_type)
+    if powerup is None:
+        raise HTTPException(404, "no unused power-up found")
+    return powerup.model_dump(mode="json")

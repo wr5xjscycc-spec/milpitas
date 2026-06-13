@@ -1,10 +1,19 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from echomind.gamification.messages import get_reward_message
 from echomind.schemas.enums import GradeOutcome
-from echomind.schemas.gamification import GameState, RewardEvent, StarType
+from echomind.schemas.gamification import (
+    ComboEvent,
+    GameState,
+    LEVEL_NAMES,
+    PowerUp,
+    PowerUpType,
+    RewardEvent,
+    StarType,
+)
 from echomind.schemas.models import EngagementSample, GradeResult
 
 
@@ -40,16 +49,67 @@ class GamificationEngine:
                     reward_type=StarType.focus,
                     value=10,
                     ts=now,
+                    message=get_reward_message(StarType.focus),
                 )
                 events.append(event)
                 await self._publish_reward(session_id, event)
                 await self._add_session_stars(session_id, child_id, 10)
                 focus_streak = 0
+
+                consecutive_fw = await self.redis.incr(
+                    f"game:{session_id}:consecutive_focus_windows"
+                )
+                zen_emitted = await self.redis.get(
+                    f"game:{session_id}:zen_emitted"
+                )
+                if consecutive_fw >= 10 and not zen_emitted:
+                    await self.redis.set(f"game:{session_id}:zen_emitted", "1")
+                    zen_event = RewardEvent(
+                        session_id=session_id,
+                        child_id=child_id,
+                        reward_type=StarType.zen,
+                        value=30,
+                        ts=now,
+                        message=get_reward_message(StarType.zen),
+                    )
+                    events.append(zen_event)
+                    await self._publish_reward(session_id, zen_event)
+                    await self._add_session_stars(session_id, child_id, 30)
+                    await self._grant_powerup(
+                        session_id, child_id, PowerUpType.time_warp, 60
+                    )
+
+                if multiplier >= 3.0:
+                    double_granted = await self.redis.get(
+                        f"game:{session_id}:double_stars_granted"
+                    )
+                    if not double_granted:
+                        await self.redis.set(
+                            f"game:{session_id}:double_stars_granted", "1"
+                        )
+                        await self._grant_powerup(
+                            session_id, child_id, PowerUpType.double_stars, 60
+                        )
+
+                if multiplier >= 2.0:
+                    magnet_granted = await self.redis.get(
+                        f"game:{session_id}:star_magnet_granted"
+                    )
+                    if not magnet_granted:
+                        await self.redis.set(
+                            f"game:{session_id}:star_magnet_granted", "1"
+                        )
+                        await self._grant_powerup(
+                            session_id, child_id, PowerUpType.star_magnet, 120
+                        )
+
                 await self._check_badges(child_id, session_id=session_id)
         elif sample.score < 0.35:
             focus_streak = 0
             await self.redis.set(f"game:{session_id}:focus_windows", 0)
             await self.redis.set(f"game:{session_id}:multiplier", "1.0")
+            await self.redis.set(f"game:{session_id}:consecutive_focus_windows", 0)
+            await self.redis.delete(f"game:{session_id}:zen_emitted")
 
         await self.redis.set(f"game:{session_id}:focus_streak", focus_streak)
         return events
@@ -78,10 +138,141 @@ class GamificationEngine:
                     reward_type=StarType.speed,
                     value=15,
                     ts=now,
+                    message=get_reward_message(StarType.speed),
                 )
                 events.append(event)
                 await self._publish_reward(session_id, event)
                 await self._add_session_stars(session_id, child_id, 15)
+
+            if grade.latency_ms is not None and grade.latency_ms < 3000:
+                event = RewardEvent(
+                    session_id=session_id,
+                    child_id=child_id,
+                    reward_type=StarType.lightning,
+                    value=20,
+                    ts=now,
+                    message=get_reward_message(StarType.lightning),
+                )
+                events.append(event)
+                await self._publish_reward(session_id, event)
+                await self._add_session_stars(session_id, child_id, 20)
+
+            ts_now = now.timestamp()
+            await self.redis.lpush(
+                f"game:{session_id}:correct_timestamps", ts_now
+            )
+            await self.redis.ltrim(
+                f"game:{session_id}:correct_timestamps", 0, 2
+            )
+
+            timestamps_raw = await self.redis.lrange(
+                f"game:{session_id}:correct_timestamps", 0, -1
+            )
+            timestamps = [float(t) for t in timestamps_raw]
+
+            if len(timestamps) >= 2:
+                if timestamps[0] - timestamps[1] <= 60.0:
+                    dt_event = RewardEvent(
+                        session_id=session_id,
+                        child_id=child_id,
+                        reward_type=StarType.double_tap,
+                        value=25,
+                        ts=now,
+                        message=get_reward_message(StarType.double_tap),
+                    )
+                    events.append(dt_event)
+                    await self._publish_reward(session_id, dt_event)
+                    await self._add_session_stars(session_id, child_id, 25)
+
+            if len(timestamps) >= 3:
+                if timestamps[0] - timestamps[2] <= 90.0:
+                    ht_event = RewardEvent(
+                        session_id=session_id,
+                        child_id=child_id,
+                        reward_type=StarType.hat_trick,
+                        value=50,
+                        ts=now,
+                        message=get_reward_message(StarType.hat_trick),
+                    )
+                    events.append(ht_event)
+                    await self._publish_reward(session_id, ht_event)
+                    await self._add_session_stars(session_id, child_id, 50)
+                    await self._grant_powerup(
+                        session_id, child_id, PowerUpType.shield, 60
+                    )
+
+            if grade.t.hour >= 19:
+                no_event = RewardEvent(
+                    session_id=session_id,
+                    child_id=child_id,
+                    reward_type=StarType.night_owl,
+                    value=15,
+                    ts=now,
+                    message=get_reward_message(StarType.night_owl),
+                )
+                events.append(no_event)
+                await self._publish_reward(session_id, no_event)
+                await self._add_session_stars(session_id, child_id, 15)
+
+            if grade.t.hour < 9:
+                eb_event = RewardEvent(
+                    session_id=session_id,
+                    child_id=child_id,
+                    reward_type=StarType.early_bird,
+                    value=15,
+                    ts=now,
+                    message=get_reward_message(StarType.early_bird),
+                )
+                events.append(eb_event)
+                await self._publish_reward(session_id, eb_event)
+                await self._add_session_stars(session_id, child_id, 15)
+
+            concept_domain = await self._get_concept_domain(grade.concept_id)
+            if concept_domain is not None:
+                recent_domains_raw = await self.redis.lrange(
+                    f"game:{session_id}:recent_domains", 0, -1
+                )
+                recent_domains = [
+                    d.decode() if isinstance(d, bytes) else d
+                    for d in recent_domains_raw
+                ]
+                if len(recent_domains) >= 3 and concept_domain not in recent_domains:
+                    ex_event = RewardEvent(
+                        session_id=session_id,
+                        child_id=child_id,
+                        reward_type=StarType.explorer_star,
+                        value=35,
+                        ts=now,
+                        message=get_reward_message(StarType.explorer_star),
+                    )
+                    events.append(ex_event)
+                    await self._publish_reward(session_id, ex_event)
+                    await self._add_session_stars(session_id, child_id, 35)
+
+                await self.redis.lpush(
+                    f"game:{session_id}:recent_domains", concept_domain
+                )
+                await self.redis.ltrim(
+                    f"game:{session_id}:recent_domains", 0, 2
+                )
+
+            last_shift_raw = await self.redis.get(
+                f"game:{session_id}:last_modality_shift_ts"
+            )
+            if last_shift_raw is not None:
+                last_shift = float(last_shift_raw)
+                if ts_now - last_shift <= 30.0:
+                    bb_event = RewardEvent(
+                        session_id=session_id,
+                        child_id=child_id,
+                        reward_type=StarType.bounce_back,
+                        value=30,
+                        ts=now,
+                        message=get_reward_message(StarType.bounce_back),
+                    )
+                    events.append(bb_event)
+                    await self._publish_reward(session_id, bb_event)
+                    await self._add_session_stars(session_id, child_id, 30)
 
             if correct_streak >= 5:
                 value = 20 * correct_streak
@@ -91,6 +282,7 @@ class GamificationEngine:
                     reward_type=StarType.streak,
                     value=value,
                     ts=now,
+                    message=get_reward_message(StarType.streak),
                 )
                 events.append(event)
                 await self._publish_reward(session_id, event)
@@ -107,12 +299,14 @@ class GamificationEngine:
                     reward_type=StarType.comeback,
                     value=30,
                     ts=now,
+                    message=get_reward_message(StarType.comeback),
                 )
                 events.append(event)
                 await self._publish_reward(session_id, event)
                 await self._add_session_stars(session_id, child_id, 30)
         else:
             correct_streak = 0
+            await self.redis.delete(f"game:{session_id}:correct_timestamps")
 
         await self.redis.set(f"game:{session_id}:correct_streak", correct_streak)
 
@@ -124,6 +318,7 @@ class GamificationEngine:
                 reward_type=StarType.brave,
                 value=25,
                 ts=now,
+                message=get_reward_message(StarType.brave),
             )
             events.append(event)
             await self._publish_reward(session_id, event)
@@ -135,8 +330,31 @@ class GamificationEngine:
             grade.outcome.value,
         )
 
+        star_events = [e for e in events if e.reward_type != StarType.focus]
+        if len(star_events) >= 2:
+            total_value = sum(e.value for e in star_events)
+            multiplier = float(
+                await self.redis.get(f"game:{session_id}:multiplier") or 1.0
+            )
+            combo = ComboEvent(
+                session_id=session_id,
+                child_id=child_id,
+                stars=[e.reward_type for e in star_events],
+                total_value=total_value,
+                multiplier=multiplier,
+                final_value=int(total_value * multiplier),
+                ts=now,
+            )
+            await self._publish_combo(session_id, combo)
+
         await self._check_badges(child_id, session_id=session_id)
         return events
+
+    async def on_modality_shift(self, session_id: str) -> None:
+        now = datetime.now(timezone.utc)
+        await self.redis.set(
+            f"game:{session_id}:last_modality_shift_ts", str(now.timestamp())
+        )
 
     async def get_game_state(
         self,
@@ -176,6 +394,7 @@ class GamificationEngine:
             level=level,
             badges=badges,
             multiplier=multiplier,
+            level_name=LEVEL_NAMES.get(level, ""),
         )
 
     async def flush_session(self, session_id: str, child_id: str) -> None:
@@ -186,6 +405,11 @@ class GamificationEngine:
             f"game:{session_id}:multiplier",
             f"game:{session_id}:focus_windows",
             f"game:{session_id}:concept_outcomes",
+            f"game:{session_id}:correct_timestamps",
+            f"game:{session_id}:consecutive_focus_windows",
+            f"game:{session_id}:last_modality_shift_ts",
+            f"game:{session_id}:powerups",
+            f"game:{session_id}:recent_domains",
         ]
         for key in keys:
             await self.redis.delete(key)
@@ -197,7 +421,13 @@ class GamificationEngine:
         await self.redis.rpush(f"game:{session_id}:rewards", payload)
         await self.redis.publish(f"game:{session_id}:rewards", payload)
 
-    async def _add_session_stars(self, session_id: str, child_id: str, value: int) -> None:
+    async def _publish_combo(self, session_id: str, combo: ComboEvent) -> None:
+        payload = combo.model_dump_json()
+        await self.redis.publish(f"game:{session_id}:combos", payload)
+
+    async def _add_session_stars(
+        self, session_id: str, child_id: str, value: int
+    ) -> None:
         await self.redis.incrby(f"game:{session_id}:session_stars", value)
         await self.redis.incrby(f"game:{child_id}:total_stars", value)
 
@@ -210,7 +440,9 @@ class GamificationEngine:
         outcome_str = raw.decode() if isinstance(raw, bytes) else raw
         return GradeOutcome(outcome_str)
 
-    async def _check_badges(self, child_id: str, session_id: str | None = None) -> None:
+    async def _check_badges(
+        self, child_id: str, session_id: str | None = None
+    ) -> None:
         total_stars = int(await self.redis.get(f"game:{child_id}:total_stars") or 0)
 
         existing_raw = await self.redis.smembers(f"game:{child_id}:badges")
@@ -241,6 +473,89 @@ class GamificationEngine:
             )
             checks.append(("comeback-kid", cc >= 3))
 
+        badges_before = len(existing)
         for slug, condition in checks:
             if condition and slug not in existing:
                 await self.redis.sadd(f"game:{child_id}:badges", slug)
+                existing.add(slug)
+
+        badges_after = len(existing)
+        if badges_before // 5 != badges_after // 5 and session_id is not None:
+            sid = session_id
+            await self._grant_powerup(
+                sid, child_id, PowerUpType.rainbow_burst, 300
+            )
+
+    async def _get_concept_domain(self, concept_id: str) -> str | None:
+        raw = await self.redis.hget("concept:domains", concept_id)
+        if raw is None:
+            return None
+        return raw.decode() if isinstance(raw, bytes) else raw
+
+    async def track_concept_domain(
+        self, concept_id: str, domain: str
+    ) -> None:
+        await self.redis.hset("concept:domains", concept_id, domain)
+
+    async def _grant_powerup(
+        self,
+        session_id: str,
+        child_id: str,
+        power_up_type: PowerUpType,
+        duration_s: int,
+    ) -> PowerUp:
+        now = datetime.now(timezone.utc)
+        powerup = PowerUp(
+            power_up_type=power_up_type,
+            granted_at=now,
+            expires_at=now + timedelta(seconds=duration_s),
+            used=False,
+        )
+        payload = powerup.model_dump_json()
+        await self.redis.rpush(f"game:{session_id}:powerups", payload)
+        await self.redis.incr(f"game:{child_id}:total_powerups")
+        return powerup
+
+    async def get_active_powerups(self, session_id: str) -> list[PowerUp]:
+        raw = await self.redis.lrange(f"game:{session_id}:powerups", 0, -1)
+        now = datetime.now(timezone.utc)
+        result: list[PowerUp] = []
+        for item in raw:
+            pu = PowerUp.model_validate_json(item)
+            if not pu.used and pu.expires_at > now:
+                result.append(pu)
+        return result
+
+    async def activate_powerup(
+        self, session_id: str, power_up_type: PowerUpType
+    ) -> PowerUp | None:
+        raw = await self.redis.lrange(f"game:{session_id}:powerups", 0, -1)
+        now = datetime.now(timezone.utc)
+        powerups = [PowerUp.model_validate_json(item) for item in raw]
+        for i, pu in enumerate(powerups):
+            if (
+                pu.power_up_type == power_up_type
+                and not pu.used
+                and pu.expires_at > now
+            ):
+                powerups[i].used = True
+                await self.redis.lset(
+                    f"game:{session_id}:powerups",
+                    i,
+                    powerups[i].model_dump_json(),
+                )
+                return powerups[i]
+        return None
+
+    async def get_level_info(
+        self, child_id: str
+    ) -> dict[str, object]:
+        total_stars = int(await self.redis.get(f"game:{child_id}:total_stars") or 0)
+        level = min(total_stars // 100, 10)
+        stars_to_next = ((level + 1) * 100) - total_stars
+        return {
+            "level": level,
+            "level_name": LEVEL_NAMES.get(level, ""),
+            "total_stars": total_stars,
+            "stars_to_next_level": stars_to_next,
+        }
