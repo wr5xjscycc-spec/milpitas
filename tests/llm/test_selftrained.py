@@ -27,7 +27,7 @@ class TestSelftrainedProviderRouting:
         router = LLMRouter(settings=settings)
         provider = router._get_provider("selftrained")
         assert isinstance(provider, SelftrainedProvider)
-        assert provider.base_url == "http://localhost:8000/v1"
+        assert provider.base_url == "http://localhost:11434/v1"
 
 
 @pytest.mark.integration

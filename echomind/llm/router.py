@@ -3,6 +3,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import Any
 
+import httpx
 from pydantic import BaseModel
 
 
@@ -37,13 +38,25 @@ class LLMRouter:
     ) -> LLMResponse:
         provider_name, model_slug = self._resolve_route(task)
         provider = self._get_provider(provider_name)
-        return provider.complete(
-            task=task,
-            messages=messages,
-            model=model_slug,
-            response_model=response_model,
-            tools=tools,
-        )
+        try:
+            return provider.complete(
+                task=task,
+                messages=messages,
+                model=model_slug,
+                response_model=response_model,
+                tools=tools,
+            )
+        except httpx.ConnectError:
+            if provider_name != "selftrained":
+                raise
+            fallback = self._get_provider("openrouter")
+            return fallback.complete(
+                task=task,
+                messages=messages,
+                model=model_slug,
+                response_model=response_model,
+                tools=tools,
+            )
 
     def _resolve_route(self, task: LLMTask) -> tuple[str, str]:
         settings = self.settings
@@ -79,17 +92,15 @@ class LLMRouter:
         )
 
         settings = self.settings
-        providers = {
+        providers: dict[str, Any] = {
             "openrouter": OpenRouterProvider(api_key=settings.openrouter_api_key),
             "anthropic": AnthropicProvider(api_key=settings.anthropic_api_key),
-            "selftrained": SelftrainedProvider(
-                api_key=settings.openrouter_api_key,
-                base_url=settings.llm_selftrained_base_url
-                if hasattr(settings, "llm_selftrained_base_url")
-                else "http://localhost:8000/v1",
-            ),
             "mock": MockProvider(),
         }
+        providers["selftrained"] = SelftrainedProvider(
+            base_url=settings.llm_selftrained_base_url,
+            model=settings.llm_selftrained_model,
+        )
         provider = providers.get(name)
         if provider is None:
             raise ValueError(f"Unknown LLM provider: {name}")

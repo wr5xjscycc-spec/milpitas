@@ -279,9 +279,12 @@ class AnthropicProvider(BaseLLMProvider):
 
 
 class SelftrainedProvider(BaseLLMProvider):
-    def __init__(self, api_key: str, base_url: str) -> None:
-        self.api_key = api_key
+    def __init__(self, base_url: str, model: str) -> None:
+        import openai
+
         self.base_url = base_url
+        self.model = model
+        self._client = openai.OpenAI(base_url=base_url, api_key="ollama")
 
     def complete(
         self,
@@ -291,9 +294,8 @@ class SelftrainedProvider(BaseLLMProvider):
         response_model: type[BaseModel] | None = None,
         tools: list | None = None,
     ) -> LLMResponse:
-        from openai import OpenAI
+        import openai
 
-        client = OpenAI(api_key=self.api_key or "not-set", base_url=self.base_url)
         kwargs: dict[str, Any] = {"model": model, "messages": messages}
         if tools:
             kwargs["tools"] = tools
@@ -308,7 +310,7 @@ class SelftrainedProvider(BaseLLMProvider):
                 },
             }
 
-        response = client.chat.completions.create(**kwargs)
+        response = self._client.chat.completions.create(**kwargs)
         choice = response.choices[0]
         text = choice.message.content or ""
 

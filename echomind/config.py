@@ -17,6 +17,9 @@ class Settings(BaseSettings):
 
     llm_provider: str = "openrouter"
 
+    llm_selftrained_base_url: str = "http://localhost:11434/v1"
+    llm_selftrained_model: str = "gemma4:e2b"
+
     llm_route_teacher_summary: str = "openai/gpt-oss-120b:free"
     llm_route_parent_update: str = "openai/gpt-oss-120b:free"
     llm_route_concept_sequencing: str = "openai/gpt-oss-120b:free"
