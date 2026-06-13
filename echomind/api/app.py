@@ -4,10 +4,12 @@ from collections.abc import AsyncIterator, Generator
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from echomind.api.auth import verify_api_key
 from echomind.config import Settings
 from echomind.db.base import ChildProfileModel, ParentUpdateModel, TeacherSummaryModel
 from echomind.db.session import get_session as _get_db_session
@@ -22,6 +24,13 @@ from echomind.schemas.models import (
 )
 
 app = FastAPI(title="EchoMind")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 class CreateSessionRequest(BaseModel):
@@ -94,7 +103,7 @@ def health():
     return {"status": "ok"}
 
 
-@app.post("/sessions", response_model=CreateSessionResponse)
+@app.post("/sessions", response_model=CreateSessionResponse, dependencies=[Depends(verify_api_key)])
 async def create_session(
     body: CreateSessionRequest,
     runtime: Any = Depends(get_runtime),
@@ -131,7 +140,7 @@ async def modality_ws(websocket: WebSocket, sid: str, redis: Any = Depends(get_r
         pass
 
 
-@app.post("/sessions/{sid}/grade")
+@app.post("/sessions/{sid}/grade", dependencies=[Depends(verify_api_key)])
 async def submit_grade(
     sid: str,
     grade: GradeResult,
@@ -143,7 +152,7 @@ async def submit_grade(
     return {"status": "ok"}
 
 
-@app.post("/sessions/{sid}/end")
+@app.post("/sessions/{sid}/end", dependencies=[Depends(verify_api_key)])
 async def end_session(
     sid: str,
     runtime: Any = Depends(get_runtime),
@@ -152,7 +161,7 @@ async def end_session(
     return {"teacher": teacher, "parent": parent}
 
 
-@app.get("/sessions/{sid}/summary")
+@app.get("/sessions/{sid}/summary", dependencies=[Depends(verify_api_key)])
 async def get_session_summary(
     sid: str,
     db: Session = Depends(get_db),
@@ -193,7 +202,7 @@ async def get_session_summary(
     }
 
 
-@app.get("/children/{child_id}/profile")
+@app.get("/children/{child_id}/profile", dependencies=[Depends(verify_api_key)])
 async def get_child_profile(
     child_id: str,
     db: Session = Depends(get_db),
@@ -214,7 +223,7 @@ async def get_child_profile(
     )
 
 
-@app.get("/children/{child_id}/game-state")
+@app.get("/children/{child_id}/game-state", dependencies=[Depends(verify_api_key)])
 async def get_game_state(
     child_id: str,
     runtime: Any = Depends(get_runtime),
@@ -223,7 +232,7 @@ async def get_game_state(
     return state.model_dump(mode="json")
 
 
-@app.get("/sessions/{sid}/rewards")
+@app.get("/sessions/{sid}/rewards", dependencies=[Depends(verify_api_key)])
 async def get_session_rewards(
     sid: str,
     redis: Any = Depends(get_redis),

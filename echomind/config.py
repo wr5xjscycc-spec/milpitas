@@ -24,3 +24,5 @@ class Settings(BaseSettings):
     llm_route_parent_update: str = "openai/gpt-oss-120b:free"
     llm_route_concept_sequencing: str = "openai/gpt-oss-120b:free"
     llm_route_intervention_disambiguation: str = "openai/gpt-oss-20b:free"
+
+    echomind_api_key: str = ""
