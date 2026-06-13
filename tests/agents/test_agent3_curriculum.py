@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 
 import pytest
@@ -211,6 +212,37 @@ class TestCheckAndAdvance:
     async def test_returns_none_when_no_queue(self, agent, redis_state):
         result = await agent.check_and_advance("nonexistent")
         assert result is None
+
+
+class TestCheckZoneMissRate:
+    @pytest.mark.asyncio
+    async def test_check_zone_miss_skips_concept_after_two_misses(self):
+        fake_redis = FakeRedis()
+        redis_state = RedisState(fake_redis)
+        agent = CurriculumAgent(
+            redis_state=redis_state,
+            llm_router=LLMRouter(settings=Settings(llm_provider="mock")),
+        )
+        queue = ConceptQueue(
+            session_id="sess_1",
+            queue=["shapes", "number_recognition"],
+            current="shapes",
+            deferred=[],
+        )
+        await redis_state.set_concept_queue("sess_1", queue)
+
+        for _ in range(2):
+            await fake_redis.rpush(
+                "session:sess_1:zone_miss_log",
+                json.dumps({"miss_rate": 0.8, "concept": "shapes"}),
+            )
+
+        result = await agent.check_zone_miss_rate("sess_1")
+
+        assert result is not None
+        assert "shapes" in result.deferred
+        assert result.current != "shapes"
+        assert result.current == "number_recognition"
 
 
 class TestHandleDisengagement:

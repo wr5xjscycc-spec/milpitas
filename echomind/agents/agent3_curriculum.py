@@ -93,6 +93,32 @@ class CurriculumAgent:
 
         return queue
 
+    async def check_zone_miss_rate(self, session_id: str) -> ConceptQueue | None:
+        raw_redis = getattr(self.redis_state, "_redis", self.redis_state.redis)
+        entries = await raw_redis.lrange(f"session:{session_id}:zone_miss_log", -2, -1)
+        if len(entries) < 2:
+            return None
+
+        import json
+
+        parsed = [json.loads(entry) for entry in entries]
+        if not all(p.get("miss_rate", 0) > 0.6 for p in parsed):
+            return None
+
+        def entry_concept(entry: dict) -> str | None:
+            return entry.get("concept") or entry.get("concept_id")
+
+        concept = entry_concept(parsed[-1])
+        if not concept or not all(entry_concept(p) == concept for p in parsed):
+            return None
+
+        queue = await self.redis_state.get_concept_queue(session_id)
+        if queue is None:
+            return None
+        if queue.current != concept:
+            queue.current = concept
+        return await self._defer_and_resequence(session_id, queue)
+
     async def handle_disengagement(
         self, session_id: str, concept_id: str
     ) -> ConceptLogEntry:
