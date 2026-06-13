@@ -1,0 +1,82 @@
+{
+  "question": {
+    "content": "Circle, square, star, circle, square, star, circle, square... what comes next? Tap circle.\n\n[[\u2603 pattern_recognition_abc_item_1_widget 1]]",
+    "images": {},
+    "widgets": {
+      "pattern_recognition_abc_item_1_widget": {
+        "type": "image-radio",
+        "alignment": "default",
+        "static": false,
+        "graded": true,
+        "options": {
+          "choices": [
+            {
+              "content": "[[\u2603 img_circle_abc 1]]",
+              "correct": true,
+              "noneOfTheAbove": false
+            },
+            {
+              "content": "[[\u2603 img_star_abc 1]]",
+              "correct": false,
+              "noneOfTheAbove": false
+            }
+          ],
+          "display": "block",
+          "multipleSelect": false,
+          "onePerLine": true,
+          "hasNoneOfTheAbove": false,
+          "count": 2
+        },
+        "version": {
+          "major": 0,
+          "minor": 0
+        }
+      },
+      "img_circle_abc": {
+        "type": "image",
+        "alignment": "block",
+        "options": {
+          "alt": "Circle",
+          "title": "",
+          "caption": "",
+          "url": "https://placehold.co/200x200?text=%E2%97%8B",
+          "backgroundImage": true
+        },
+        "version": {
+          "major": 0,
+          "minor": 0
+        }
+      },
+      "img_star_abc": {
+        "type": "image",
+        "alignment": "block",
+        "options": {
+          "alt": "Star",
+          "title": "",
+          "caption": "",
+          "url": "https://placehold.co/200x200?text=%E2%98%85",
+          "backgroundImage": true
+        },
+        "version": {
+          "major": 0,
+          "minor": 0
+        }
+      }
+    }
+  },
+  "itemDataVersion": {
+    "major": 0,
+    "minor": 1
+  },
+  "hints": [],
+  "answer": null,
+  "answerArea": {
+    "calculator": false,
+    "chi2Table": false,
+    "periodicTable": false,
+    "tTable": false,
+    "zTable": false,
+    "statistics": false,
+    "normalDist": false
+  }
+}

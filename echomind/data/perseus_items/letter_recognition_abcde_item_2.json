@@ -1,0 +1,102 @@
+{
+  "question": {
+    "content": "Tap the letter C\n\n[[\u2603 letter_recognition_abcde_item_2_widget 1]]",
+    "images": {},
+    "widgets": {
+      "letter_recognition_abcde_item_2_widget": {
+        "type": "image-radio",
+        "alignment": "default",
+        "static": false,
+        "graded": true,
+        "options": {
+          "choices": [
+            {
+              "content": "[[\u2603 img_letter_b 1]]",
+              "correct": false,
+              "noneOfTheAbove": false
+            },
+            {
+              "content": "[[\u2603 img_letter_c 1]]",
+              "correct": true,
+              "noneOfTheAbove": false
+            },
+            {
+              "content": "[[\u2603 img_letter_e 1]]",
+              "correct": false,
+              "noneOfTheAbove": false
+            }
+          ],
+          "display": "block",
+          "multipleSelect": false,
+          "onePerLine": true,
+          "hasNoneOfTheAbove": false,
+          "count": 3
+        },
+        "version": {
+          "major": 0,
+          "minor": 0
+        }
+      },
+      "img_letter_b": {
+        "type": "image",
+        "alignment": "block",
+        "options": {
+          "alt": "Letter B",
+          "title": "",
+          "caption": "",
+          "url": "https://placehold.co/200x200?text=B",
+          "backgroundImage": true
+        },
+        "version": {
+          "major": 0,
+          "minor": 0
+        }
+      },
+      "img_letter_c": {
+        "type": "image",
+        "alignment": "block",
+        "options": {
+          "alt": "Letter C",
+          "title": "",
+          "caption": "",
+          "url": "https://placehold.co/200x200?text=C",
+          "backgroundImage": true
+        },
+        "version": {
+          "major": 0,
+          "minor": 0
+        }
+      },
+      "img_letter_e": {
+        "type": "image",
+        "alignment": "block",
+        "options": {
+          "alt": "Letter E",
+          "title": "",
+          "caption": "",
+          "url": "https://placehold.co/200x200?text=E",
+          "backgroundImage": true
+        },
+        "version": {
+          "major": 0,
+          "minor": 0
+        }
+      }
+    }
+  },
+  "itemDataVersion": {
+    "major": 0,
+    "minor": 1
+  },
+  "hints": [],
+  "answer": null,
+  "answerArea": {
+    "calculator": false,
+    "chi2Table": false,
+    "periodicTable": false,
+    "tTable": false,
+    "zTable": false,
+    "statistics": false,
+    "normalDist": false
+  }
+}

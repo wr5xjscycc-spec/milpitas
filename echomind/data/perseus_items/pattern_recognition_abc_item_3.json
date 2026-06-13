@@ -1,0 +1,82 @@
+{
+  "question": {
+    "content": "Red circle, blue square, green triangle, red circle, blue square... what comes next? Tap green triangle.\n\n[[\u2603 pattern_recognition_abc_item_3_widget 1]]",
+    "images": {},
+    "widgets": {
+      "pattern_recognition_abc_item_3_widget": {
+        "type": "image-radio",
+        "alignment": "default",
+        "static": false,
+        "graded": true,
+        "options": {
+          "choices": [
+            {
+              "content": "[[\u2603 img_red_abc 1]]",
+              "correct": false,
+              "noneOfTheAbove": false
+            },
+            {
+              "content": "[[\u2603 img_green_abc 1]]",
+              "correct": true,
+              "noneOfTheAbove": false
+            }
+          ],
+          "display": "block",
+          "multipleSelect": false,
+          "onePerLine": true,
+          "hasNoneOfTheAbove": false,
+          "count": 2
+        },
+        "version": {
+          "major": 0,
+          "minor": 0
+        }
+      },
+      "img_red_abc": {
+        "type": "image",
+        "alignment": "block",
+        "options": {
+          "alt": "Red circle",
+          "title": "",
+          "caption": "",
+          "url": "https://placehold.co/200x200?text=%E2%97%8B",
+          "backgroundImage": true
+        },
+        "version": {
+          "major": 0,
+          "minor": 0
+        }
+      },
+      "img_green_abc": {
+        "type": "image",
+        "alignment": "block",
+        "options": {
+          "alt": "Green triangle",
+          "title": "",
+          "caption": "",
+          "url": "https://placehold.co/200x200?text=%E2%96%B3",
+          "backgroundImage": true
+        },
+        "version": {
+          "major": 0,
+          "minor": 0
+        }
+      }
+    }
+  },
+  "itemDataVersion": {
+    "major": 0,
+    "minor": 1
+  },
+  "hints": [],
+  "answer": null,
+  "answerArea": {
+    "calculator": false,
+    "chi2Table": false,
+    "periodicTable": false,
+    "tTable": false,
+    "zTable": false,
+    "statistics": false,
+    "normalDist": false
+  }
+}

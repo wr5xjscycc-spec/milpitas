@@ -1,0 +1,102 @@
+{
+  "question": {
+    "content": "Tap the picture that shows 1 fish\n\n[[\u2603 counting_1_5_item_3_widget 1]]",
+    "images": {},
+    "widgets": {
+      "counting_1_5_item_3_widget": {
+        "type": "image-radio",
+        "alignment": "default",
+        "static": false,
+        "graded": true,
+        "options": {
+          "choices": [
+            {
+              "content": "[[\u2603 img_1fish 1]]",
+              "correct": true,
+              "noneOfTheAbove": false
+            },
+            {
+              "content": "[[\u2603 img_3fish 1]]",
+              "correct": false,
+              "noneOfTheAbove": false
+            },
+            {
+              "content": "[[\u2603 img_5fish 1]]",
+              "correct": false,
+              "noneOfTheAbove": false
+            }
+          ],
+          "display": "block",
+          "multipleSelect": false,
+          "onePerLine": true,
+          "hasNoneOfTheAbove": false,
+          "count": 3
+        },
+        "version": {
+          "major": 0,
+          "minor": 0
+        }
+      },
+      "img_1fish": {
+        "type": "image",
+        "alignment": "block",
+        "options": {
+          "alt": "One fish",
+          "title": "",
+          "caption": "",
+          "url": "https://placehold.co/200x200?text=1",
+          "backgroundImage": true
+        },
+        "version": {
+          "major": 0,
+          "minor": 0
+        }
+      },
+      "img_3fish": {
+        "type": "image",
+        "alignment": "block",
+        "options": {
+          "alt": "Three fish",
+          "title": "",
+          "caption": "",
+          "url": "https://placehold.co/200x200?text=3",
+          "backgroundImage": true
+        },
+        "version": {
+          "major": 0,
+          "minor": 0
+        }
+      },
+      "img_5fish": {
+        "type": "image",
+        "alignment": "block",
+        "options": {
+          "alt": "Five fish",
+          "title": "",
+          "caption": "",
+          "url": "https://placehold.co/200x200?text=5",
+          "backgroundImage": true
+        },
+        "version": {
+          "major": 0,
+          "minor": 0
+        }
+      }
+    }
+  },
+  "itemDataVersion": {
+    "major": 0,
+    "minor": 1
+  },
+  "hints": [],
+  "answer": null,
+  "answerArea": {
+    "calculator": false,
+    "chi2Table": false,
+    "periodicTable": false,
+    "tTable": false,
+    "zTable": false,
+    "statistics": false,
+    "normalDist": false
+  }
+}

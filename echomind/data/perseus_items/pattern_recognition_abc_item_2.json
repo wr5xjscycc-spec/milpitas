@@ -1,0 +1,46 @@
+{
+  "question": {
+    "content": "Put the shapes in ABC order: circle, square, star, circle, square, star\n\n[[\u2603 pattern_recognition_abc_item_2_widget 1]]",
+    "images": {},
+    "widgets": {
+      "pattern_recognition_abc_item_2_widget": {
+        "type": "sorter",
+        "alignment": "default",
+        "static": false,
+        "graded": true,
+        "options": {
+          "correct": [
+            "circle",
+            "square",
+            "star",
+            "circle",
+            "square",
+            "star"
+          ],
+          "padding": true,
+          "layout": "horizontal",
+          "height": "normal"
+        },
+        "version": {
+          "major": 0,
+          "minor": 0
+        }
+      }
+    }
+  },
+  "itemDataVersion": {
+    "major": 0,
+    "minor": 1
+  },
+  "hints": [],
+  "answer": null,
+  "answerArea": {
+    "calculator": false,
+    "chi2Table": false,
+    "periodicTable": false,
+    "tTable": false,
+    "zTable": false,
+    "statistics": false,
+    "normalDist": false
+  }
+}

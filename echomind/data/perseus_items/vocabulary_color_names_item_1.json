@@ -1,0 +1,82 @@
+{
+  "question": {
+    "content": "Tap the color RED\n\n[[\u2603 vocabulary_color_names_item_1_widget 1]]",
+    "images": {},
+    "widgets": {
+      "vocabulary_color_names_item_1_widget": {
+        "type": "image-radio",
+        "alignment": "default",
+        "static": false,
+        "graded": true,
+        "options": {
+          "choices": [
+            {
+              "content": "[[\u2603 img_red_color 1]]",
+              "correct": true,
+              "noneOfTheAbove": false
+            },
+            {
+              "content": "[[\u2603 img_blue_color 1]]",
+              "correct": false,
+              "noneOfTheAbove": false
+            }
+          ],
+          "display": "block",
+          "multipleSelect": false,
+          "onePerLine": true,
+          "hasNoneOfTheAbove": false,
+          "count": 2
+        },
+        "version": {
+          "major": 0,
+          "minor": 0
+        }
+      },
+      "img_red_color": {
+        "type": "image",
+        "alignment": "block",
+        "options": {
+          "alt": "Red",
+          "title": "",
+          "caption": "",
+          "url": "https://placehold.co/200x200/ff0000?text=RED",
+          "backgroundImage": true
+        },
+        "version": {
+          "major": 0,
+          "minor": 0
+        }
+      },
+      "img_blue_color": {
+        "type": "image",
+        "alignment": "block",
+        "options": {
+          "alt": "Blue",
+          "title": "",
+          "caption": "",
+          "url": "https://placehold.co/200x200/0000ff?text=BLUE",
+          "backgroundImage": true
+        },
+        "version": {
+          "major": 0,
+          "minor": 0
+        }
+      }
+    }
+  },
+  "itemDataVersion": {
+    "major": 0,
+    "minor": 1
+  },
+  "hints": [],
+  "answer": null,
+  "answerArea": {
+    "calculator": false,
+    "chi2Table": false,
+    "periodicTable": false,
+    "tTable": false,
+    "zTable": false,
+    "statistics": false,
+    "normalDist": false
+  }
+}
