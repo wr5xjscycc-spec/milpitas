@@ -42,14 +42,15 @@ class TestTrainingConfig:
 @pytest.mark.integration
 class TestTrainingForwardPass:
     def test_single_batch_forward_pass(self) -> None:
-        pytest.importorskip("torch")
+        torch = pytest.importorskip("torch")
         from echomind.train.config import TrainingConfig
         from echomind.train.train import load_model, load_data
 
         config = TrainingConfig()
+        config.device = "cpu"
         model, tokenizer = load_model(config)
         dataset = load_data(config, tokenizer)
-        inputs = next(iter(dataset))
+        inputs = {k: v.to("cpu") if isinstance(v, torch.Tensor) else v for k, v in next(iter(dataset)).items()}
         outputs = model(**inputs)
         loss = outputs.loss
         assert loss is not None

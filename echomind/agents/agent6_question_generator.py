@@ -13,77 +13,98 @@ CACHE_TTL_S = 3600
 QUESTION_TYPES = {"multiple_choice", "fill_blank", "true_false", "order_sequence"}
 
 CONCEPT_META: dict[str, dict[str, str]] = {
-    "counting_1_5": {
-        "domain": "Mathematics",
-        "goal": "Count up to 5 objects using one-to-one correspondence, count from 1 to 5, and identify numerals 1 through 5.",
+    # Math — Common Core 4th-5th grade
+    "fractions_equivalence": {
+        "domain": "Math",
+        "standard": "4.NF.A.1-2",
+        "goal": "Recognize and generate equivalent fractions, compare fractions with unlike denominators using benchmarks and common denominators.",
     },
-    "counting_6_10": {
-        "domain": "Mathematics",
-        "goal": "Count up to 10 objects using one-to-one correspondence, count from 6 to 10, and identify numerals 6 through 10.",
+    "decimal_place_value": {
+        "domain": "Math",
+        "standard": "5.NBT.A.1-4",
+        "goal": "Understand decimal place value to thousandths, compare decimals, and round to any place using place-value understanding.",
     },
-    "shape_recognition": {
-        "domain": "Mathematics",
-        "goal": "Identify and name circles, squares, and triangles, and tell how these shapes are different.",
+    "multi_digit_operations": {
+        "domain": "Math",
+        "standard": "4.NBT.B.5-6",
+        "goal": "Multiply multi-digit whole numbers and find whole-number quotients and remainders using strategies based on place value.",
     },
-    "size_comparison": {
-        "domain": "Mathematics",
-        "goal": "Compare objects and groups by size and amount, including big/small and more/less.",
+    "geometry_2d_shapes": {
+        "domain": "Math",
+        "standard": "4.G.A.1-3",
+        "goal": "Draw and identify points, lines, line segments, rays, and angles; classify shapes by properties including line symmetry.",
     },
-    "pattern_recognition_ab": {
-        "domain": "Mathematics",
-        "goal": "Recognize, copy, and extend a simple ABAB pattern.",
+    "data_and_measurement": {
+        "domain": "Math",
+        "standard": "4.MD.B.4 / 5.MD.B.2",
+        "goal": "Make and interpret line plots to display a data set of measurements in fractions; solve problems using information in line plots.",
     },
-    "pattern_recognition_abc": {
-        "domain": "Mathematics",
-        "goal": "Recognize, copy, and extend a simple ABCABC pattern.",
+    "expressions_and_patterns": {
+        "domain": "Math",
+        "standard": "5.OA.A.1-2 / 5.OA.B.3",
+        "goal": "Write and interpret numerical expressions using parentheses; generate and analyze two numerical patterns and identify relationships.",
     },
-    "phoneme_awareness_initial_sounds": {
-        "domain": "Language & Literacy",
-        "goal": "Identify beginning sounds in familiar words and match words that start with the same sound.",
+    # ELA — Common Core 4th-5th grade
+    "main_idea_and_details": {
+        "domain": "ELA",
+        "standard": "RI.4.2 / RI.5.2",
+        "goal": "Determine the main idea of a text and explain how it is supported by key details; summarize the text.",
     },
-    "rhyme_recognition": {
-        "domain": "Language & Literacy",
-        "goal": "Recognize rhyming words and produce a word that rhymes with a given word.",
+    "text_evidence": {
+        "domain": "ELA",
+        "standard": "RI.4.1 / RI.5.1",
+        "goal": "Quote accurately from a text when explaining what it says explicitly and when drawing inferences.",
     },
-    "vocabulary_animal_names": {
-        "domain": "Language & Literacy",
-        "goal": "Identify common animals by name and point to a named animal when asked.",
+    "vocabulary_context_clues": {
+        "domain": "ELA",
+        "standard": "L.4.4 / L.5.4",
+        "goal": "Use context clues, Greek and Latin affixes, and reference materials to determine or clarify the meaning of unknown words.",
     },
-    "vocabulary_color_names": {
-        "domain": "Language & Literacy",
-        "goal": "Identify common colors by name and point to a named color when asked.",
+    "figurative_language": {
+        "domain": "ELA",
+        "standard": "RL.4.4 / RL.5.4 / L.4.5",
+        "goal": "Interpret figurative language including similes, metaphors, idioms, and adages; explain the meaning in context.",
     },
-    "vocabulary_action_words": {
-        "domain": "Language & Literacy",
-        "goal": "Identify action words such as run, jump, eat, and sleep, and match actions to words.",
+    "text_structure": {
+        "domain": "ELA",
+        "standard": "RI.4.5 / RI.5.5",
+        "goal": "Compare-and-contrast, cause-and-effect, and problem-solution text structures; describe how structure contributes to meaning.",
     },
-    "letter_recognition_abcde": {
-        "domain": "Language & Literacy",
-        "goal": "Identify uppercase letters A through E and match uppercase letters to lowercase letters.",
+    "opinion_writing": {
+        "domain": "ELA",
+        "standard": "W.4.1 / W.5.1",
+        "goal": "Write opinion pieces that introduce a topic, state an opinion, support it with reasons and evidence, and provide a concluding statement.",
     },
-    "cause_effect_physical": {
-        "domain": "Approaches to Learning",
-        "goal": "Explore what happens when an object is manipulated and repeat actions to produce a known effect.",
+    # Science — NGSS 4th-5th grade
+    "matter_and_properties": {
+        "domain": "Science",
+        "standard": "5-PS1-1 / 5-PS1-3",
+        "goal": "Develop a model to describe that matter is made of particles too small to be seen; measure and graph quantities to provide evidence for conservation of matter.",
     },
-    "cause_effect_social": {
-        "domain": "Approaches to Learning",
-        "goal": "Notice that actions affect other people's reactions and use social actions to get a response.",
+    "force_and_motion": {
+        "domain": "Science",
+        "standard": "3-PS2-1 / 4-PS3-1",
+        "goal": "Plan and conduct investigations to provide evidence that the change in an object's motion depends on the sum of forces and the mass of the object.",
     },
-    "persistence_try_again": {
-        "domain": "Approaches to Learning",
-        "goal": "Try a task again after an initial failure and ask for help or try a different approach when stuck.",
+    "ecosystems_food_webs": {
+        "domain": "Science",
+        "standard": "5-LS2-1",
+        "goal": "Develop a model to describe the movement of matter among plants, animals, decomposers, and the environment in a food web.",
     },
-    "curiosity_following": {
-        "domain": "Approaches to Learning",
-        "goal": "Show interest in new objects or activities and explore materials independently.",
+    "earth_systems": {
+        "domain": "Science",
+        "standard": "5-ESS2-1 / 5-ESS2-2",
+        "goal": "Describe interactions between the geosphere, biosphere, hydrosphere, and atmosphere; explain how humans affect Earth's resources.",
     },
-    "turn_taking_awareness": {
-        "domain": "Approaches to Learning",
-        "goal": "Wait for a turn in a game or activity and recognize when it is someone else's turn.",
+    "energy_transfer": {
+        "domain": "Science",
+        "standard": "4-PS3-2 / 5-PS3-1",
+        "goal": "Make observations to provide evidence that energy can be transferred from place to place by sound, light, heat, and electric currents.",
     },
-    "sequence_understanding_first_then_last": {
-        "domain": "Approaches to Learning",
-        "goal": "Understand and follow a two-step sequence and identify what comes first and what comes last.",
+    "life_cycles_and_traits": {
+        "domain": "Science",
+        "standard": "4-LS1-1 / 3-LS3-1",
+        "goal": "Construct an argument that plants and animals have internal and external structures that support survival; distinguish inherited traits from environmentally influenced traits.",
     },
 }
 
@@ -171,21 +192,23 @@ class QuestionGeneratorAgent:
             concept_id,
             {
                 "domain": "Learning",
-                "goal": "Practice this early learning skill with simple, encouraging questions.",
+                "standard": "",
+                "goal": "Practice this academic skill with rigorous, grade-appropriate questions.",
             },
         )
-        age = min(max(child_age, 3), 6)
+        age = min(max(child_age, 9), 11)
         prior_block = "\n".join(
             f"- {answer}" for answer in prior_wrong_answers[:10]
         ) or "- None"
         return (
-            "Generate exactly 5 short, text-and-emoji questions for an early learner.\n\n"
+            "Generate exactly 5 rigorous, text-based questions for a 4th-5th grade student.\n\n"
             f"Concept ID: {concept_id}\n"
-            f"ELOF domain: {meta['domain']}\n"
+            f"Domain: {meta['domain']}\n"
+            f"Standard: {meta.get('standard', '')}\n"
             f"Learning goal: {meta['goal']}\n"
             f"Mastery level: {mastery_level}\n"
             f"Child age: {age}\n\n"
-            "Use simple words, short prompts, friendly encouragement, and no images. "
+            "Use grade-appropriate vocabulary, precise academic language, and clear answer choices. "
             "Avoid repeating any prior wrong-answer prompts listed below.\n\n"
             "Prior wrong answers to avoid:\n"
             f"{prior_block}\n\n"
@@ -243,7 +266,8 @@ class QuestionGeneratorAgent:
             concept_id,
             {
                 "domain": "Learning",
-                "goal": "Practice this early learning skill with simple, encouraging questions.",
+                "standard": "",
+                "goal": "Practice this academic skill with rigorous, grade-appropriate questions.",
             },
         )
         domain = meta["domain"]
@@ -253,29 +277,29 @@ class QuestionGeneratorAgent:
             questions=[
                 GeneratedQuestion(
                     type="multiple_choice",
-                    prompt=f"What is this lesson about?",
+                    prompt="Which statement best describes the learning goal for this concept?",
                     options=[
                         goal,
-                        "Taking a nap",
-                        "Building a tower only",
-                        "Running fast",
+                        "An unrelated concept",
+                        "A common misconception",
+                        "An incorrect procedure",
                     ],
                     correct_index=0,
                     correct_order=None,
-                    explanation=f"This lesson is about {goal.lower()}.",
+                    explanation=f"The correct answer accurately describes the learning goal: {goal.lower()}.",
                 ),
                 GeneratedQuestion(
                     type="multiple_choice",
-                    prompt=f"Which idea matches the {domain.lower()} goal?",
+                    prompt=f"Which choice best reflects the academic focus of {domain}?",
                     options=[
                         goal,
-                        "A different lesson",
-                        "A random color",
-                        "A loud noise",
+                        "An unrelated concept",
+                        "A common misconception",
+                        "An incorrect procedure",
                     ],
                     correct_index=0,
                     correct_order=None,
-                    explanation=f"That choice matches the {domain.lower()} learning goal.",
+                    explanation=f"Mastery means being able to: {goal.lower()}.",
                 ),
                 GeneratedQuestion(
                     type="multiple_choice",
@@ -292,29 +316,29 @@ class QuestionGeneratorAgent:
                 ),
                 GeneratedQuestion(
                     type="multiple_choice",
-                    prompt="Which choice sounds most helpful for learning?",
-                    options=[
-                        "Look carefully and think",
-                        "Rush and ignore the question",
-                        "Pick anything randomly",
-                        "Give up right away",
-                    ],
-                    correct_index=0,
-                    correct_order=None,
-                    explanation="Looking carefully helps you choose the best answer.",
-                ),
-                GeneratedQuestion(
-                    type="multiple_choice",
                     prompt=f"Which answer connects to {concept_id}?",
                     options=[
                         goal,
-                        "Something unrelated",
-                        "A made-up rule",
-                        "A different subject",
+                        "An unrelated concept",
+                        "A common misconception",
+                        "An incorrect procedure",
                     ],
                     correct_index=0,
                     correct_order=None,
                     explanation=f"That answer connects to {concept_id}.",
+                ),
+                GeneratedQuestion(
+                    type="multiple_choice",
+                    prompt="Which option is the best match for the concept goal?",
+                    options=[
+                        goal,
+                        "An unrelated concept",
+                        "A common misconception",
+                        "An incorrect procedure",
+                    ],
+                    correct_index=0,
+                    correct_order=None,
+                    explanation=f"The best match is the stated learning goal: {goal.lower()}.",
                 ),
             ],
         )

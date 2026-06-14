@@ -150,7 +150,14 @@ class OpenRouterProvider(BaseLLMProvider):
             )
         from openai import OpenAI
 
-        client = OpenAI(api_key=self.api_key, base_url=self.BASE_URL)
+        # Bounded timeout + single retry so a slow/queued free-tier call fails fast
+        # instead of wedging the worker (the OpenAI SDK default is 600s).
+        client = OpenAI(
+            api_key=self.api_key,
+            base_url=self.BASE_URL,
+            timeout=45.0,
+            max_retries=1,
+        )
         return self._call_openai_compatible(
             client, model, messages, response_model, tools
         )

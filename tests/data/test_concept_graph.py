@@ -24,10 +24,10 @@ class TestLoadAndValidate:
             for prereq in n.prerequisites:
                 assert prereq in ids, f"{n.id} has unknown prereq {prereq}"
 
-    def test_all_perseus_item_ids_exist(self):
+    def test_perseus_item_ids_are_lists(self):
         nodes = load_concept_graph()
         for n in nodes:
-            assert len(n.perseus_item_ids) >= 2, f"{n.id} has fewer than 2 items"
+            assert isinstance(n.perseus_item_ids, list), f"{n.id} has invalid perseus_item_ids"
 
     def test_topological_order_has_all_nodes(self):
         order = topological_order()
@@ -48,19 +48,20 @@ class TestLoadAndValidate:
 
 class TestPrerequisitesMet:
     def test_returns_true_for_no_prereqs(self):
-        assert prerequisites_met("counting_1_5", {})
+        # fractions_equivalence has no prerequisites
+        assert prerequisites_met("fractions_equivalence", {})
 
     def test_returns_true_when_prereq_mastered(self):
-        mastery = {"counting_1_5": MasteryStatus.mastered}
-        assert prerequisites_met("counting_6_10", mastery)
+        mastery = {"fractions_equivalence": MasteryStatus.mastered}
+        assert prerequisites_met("decimal_place_value", mastery)
 
     def test_returns_false_when_prereq_not_mastered(self):
-        mastery = {"counting_1_5": MasteryStatus.progressing}
-        assert not prerequisites_met("counting_6_10", mastery)
+        mastery = {"fractions_equivalence": MasteryStatus.progressing}
+        assert not prerequisites_met("decimal_place_value", mastery)
 
     def test_returns_false_when_prereq_not_started(self):
         mastery = {}
-        assert not prerequisites_met("counting_6_10", mastery)
+        assert not prerequisites_met("decimal_place_value", mastery)
 
     def test_raises_for_unknown_concept(self):
         with pytest.raises(ValueError, match="Unknown concept"):
@@ -75,25 +76,27 @@ class TestAvailableNodes:
         assert set(avail) == no_prereq
 
     def test_mastered_nodes_excluded(self):
-        mastery = {"counting_1_5": MasteryStatus.mastered}
+        mastery = {"fractions_equivalence": MasteryStatus.mastered}
         avail = available_nodes(mastery)
-        assert "counting_1_5" not in avail
+        assert "fractions_equivalence" not in avail
 
     def test_chain_node_appears_when_prereq_met(self):
-        mastery = {"counting_1_5": MasteryStatus.mastered}
+        mastery = {"fractions_equivalence": MasteryStatus.mastered}
         avail = available_nodes(mastery)
-        assert "counting_6_10" in avail
+        assert "decimal_place_value" in avail
 
     def test_chain_node_excluded_when_prereq_not_met(self):
         mastery = {}
         avail = available_nodes(mastery)
-        assert "counting_6_10" not in avail
+        assert "decimal_place_value" not in avail
 
     def test_deep_chain_requires_all_prereqs(self):
-        mastery = {"shape_recognition": MasteryStatus.mastered}
+        # vocabulary_context_clues → figurative_language
+        mastery = {"vocabulary_context_clues": MasteryStatus.mastered}
         avail = available_nodes(mastery)
-        assert "pattern_recognition_ab" in avail
-        assert "pattern_recognition_abc" not in avail
+        assert "figurative_language" in avail
+        # opinion_writing requires text_evidence (not yet mastered)
+        assert "opinion_writing" not in avail
 
 
 class TestSelectZpd:
@@ -112,10 +115,10 @@ class TestSelectZpd:
         assert set(zpd).issubset(no_prereq_ids)
 
     def test_excludes_nodes_with_unmet_prereqs(self):
-        mastery = {"counting_1_5": MasteryStatus.mastered}
+        mastery = {"fractions_equivalence": MasteryStatus.mastered}
         zpd = select_zpd(mastery, k=10)
-        assert "counting_1_5" not in zpd
-        assert "counting_6_10" in zpd
+        assert "fractions_equivalence" not in zpd
+        assert "decimal_place_value" in zpd
 
     def test_default_k_is_3(self):
         zpd = select_zpd({})
@@ -123,31 +126,32 @@ class TestSelectZpd:
 
 
 class TestTopologicalOrder:
-    def test_counting_chain_correct(self):
+    def test_math_fraction_chain_correct(self):
         order = topological_order()
         positions = {nid: i for i, nid in enumerate(order)}
-        assert positions["counting_1_5"] < positions["counting_6_10"]
+        assert positions["fractions_equivalence"] < positions["decimal_place_value"]
+        assert positions["fractions_equivalence"] < positions["data_and_measurement"]
 
-    def test_pattern_chain_correct(self):
+    def test_math_operations_chain_correct(self):
         order = topological_order()
         positions = {nid: i for i, nid in enumerate(order)}
-        assert positions["shape_recognition"] < positions["pattern_recognition_ab"]
-        assert (
-            positions["pattern_recognition_ab"] < positions["pattern_recognition_abc"]
-        )
+        assert positions["multi_digit_operations"] < positions["expressions_and_patterns"]
 
-    def test_vocabulary_chain_correct(self):
+    def test_ela_reading_chain_correct(self):
         order = topological_order()
         positions = {nid: i for i, nid in enumerate(order)}
-        assert (
-            positions["vocabulary_animal_names"] < positions["vocabulary_action_words"]
-        )
+        assert positions["main_idea_and_details"] < positions["text_evidence"]
+        assert positions["main_idea_and_details"] < positions["text_structure"]
+        assert positions["text_evidence"] < positions["opinion_writing"]
 
-    def test_cause_effect_chain_correct(self):
+    def test_ela_vocabulary_chain_correct(self):
         order = topological_order()
         positions = {nid: i for i, nid in enumerate(order)}
-        assert positions["cause_effect_physical"] < positions["cause_effect_social"]
-        assert (
-            positions["cause_effect_physical"]
-            < positions["sequence_understanding_first_then_last"]
-        )
+        assert positions["vocabulary_context_clues"] < positions["figurative_language"]
+
+    def test_science_ecosystem_chain_correct(self):
+        order = topological_order()
+        positions = {nid: i for i, nid in enumerate(order)}
+        assert positions["ecosystems_food_webs"] < positions["earth_systems"]
+        assert positions["ecosystems_food_webs"] < positions["life_cycles_and_traits"]
+        assert positions["force_and_motion"] < positions["energy_transfer"]

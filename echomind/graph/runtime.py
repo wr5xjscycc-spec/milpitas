@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import uuid
 from collections.abc import Callable
@@ -64,18 +65,29 @@ class SessionRuntime:
         await rs.set_session_state(session_id, phase="baseline")
         await self._redis.set(f"session:{session_id}:child_id", child_id)
 
-        await self._graph.ainvoke(
-            {
-                "session_id": session_id,
-                "child_id": child_id,
-                "action": GraphAction.INITIAL_SEQUENCE,
-                "concept_queue": None,
-                "teacher_summary": None,
-                "parent_update": None,
-                "error": None,
-            },
-            {"configurable": {"thread_id": session_id}},
-        )
+        # Pre-compute the initial concept sequence via the curriculum agent (Agent 3).
+        # This is a best-effort warm-up: the frontend drives concept selection from its
+        # own curriculum, so a slow/unavailable LLM must not block (or hang) session
+        # creation. Bound it tightly and continue on timeout/error.
+        try:
+            await asyncio.wait_for(
+                self._graph.ainvoke(
+                    {
+                        "session_id": session_id,
+                        "child_id": child_id,
+                        "action": GraphAction.INITIAL_SEQUENCE,
+                        "concept_queue": None,
+                        "teacher_summary": None,
+                        "parent_update": None,
+                        "error": None,
+                    },
+                    {"configurable": {"thread_id": session_id}},
+                ),
+                timeout=8.0,
+            )
+        except Exception:
+            # Non-fatal: the session is already registered above.
+            pass
 
         return session_id
 

@@ -1,286 +1,254 @@
 [
   {
-    "id": "counting_1_5",
+    "id": "fractions_equivalence",
     "domain": "math",
-    "subdomain": "Counting and Cardinality",
-    "label": "Counting 1\u20135",
+    "subdomain": "Numbers and Operations — Fractions",
+    "label": "Equivalent Fractions & Comparison",
     "prerequisites": [],
     "indicators": [
-      "Counts up to 5 objects using one-to-one correspondence",
-      "Verbally counts from 1 to 5 in order",
-      "Identifies numerals 1 through 5"
+      "Generates equivalent fractions using visual models",
+      "Compares fractions with unlike denominators using benchmarks",
+      "Explains why a/b = (n×a)/(n×b) using fraction models",
+      "Orders a set of fractions from least to greatest"
     ],
-    "perseus_item_ids": [
-      "counting_1_5_item_1",
-      "counting_1_5_item_2",
-      "counting_1_5_item_3"
-    ]
+    "perseus_item_ids": []
   },
   {
-    "id": "counting_6_10",
+    "id": "decimal_place_value",
     "domain": "math",
-    "subdomain": "Counting and Cardinality",
-    "label": "Counting 6\u201310",
-    "prerequisites": ["counting_1_5"],
+    "subdomain": "Number and Operations in Base Ten",
+    "label": "Decimal Place Value",
+    "prerequisites": ["fractions_equivalence"],
     "indicators": [
-      "Counts up to 10 objects using one-to-one correspondence",
-      "Verbally counts from 6 to 10 in order",
-      "Identifies numerals 6 through 10"
+      "Reads and writes decimals to thousandths using base-ten numerals",
+      "Compares two decimals using place-value understanding",
+      "Rounds decimals to any place",
+      "Explains the relationship between adjacent place values"
     ],
-    "perseus_item_ids": [
-      "counting_6_10_item_1",
-      "counting_6_10_item_2",
-      "counting_6_10_item_3"
-    ]
+    "perseus_item_ids": []
   },
   {
-    "id": "shape_recognition",
+    "id": "multi_digit_operations",
     "domain": "math",
-    "subdomain": "Geometry and Spatial Sense",
-    "label": "Shape Recognition \u2014 Circle, Square, Triangle",
+    "subdomain": "Number and Operations in Base Ten",
+    "label": "Multi-Digit Multiplication & Division",
     "prerequisites": [],
     "indicators": [
-      "Identifies a circle by name",
-      "Identifies a square by name",
-      "Identifies a triangle by name",
-      "Distinguishes between circle, square, and triangle"
+      "Multiplies a multi-digit number by a two-digit number",
+      "Finds whole-number quotients and remainders",
+      "Uses place-value strategies and the standard algorithm",
+      "Explains the relationship between multiplication and division"
     ],
-    "perseus_item_ids": [
-      "shape_recognition_item_1",
-      "shape_recognition_item_2",
-      "shape_recognition_item_3"
-    ]
+    "perseus_item_ids": []
   },
   {
-    "id": "size_comparison",
+    "id": "geometry_2d_shapes",
     "domain": "math",
-    "subdomain": "Measurement and Comparison",
-    "label": "Size Comparison \u2014 Big/Small, More/Less",
+    "subdomain": "Geometry",
+    "label": "2D Shapes, Lines & Angles",
     "prerequisites": [],
     "indicators": [
-      "Identifies big vs small objects",
-      "Identifies which group has more",
-      "Identifies which group has less",
-      "Compares two objects by size"
+      "Draws and identifies points, lines, line segments, rays, and angles",
+      "Classifies angles as acute, obtuse, or right",
+      "Identifies lines of symmetry in two-dimensional figures",
+      "Classifies two-dimensional figures by properties of their sides and angles"
     ],
-    "perseus_item_ids": [
-      "size_comparison_item_1",
-      "size_comparison_item_2",
-      "size_comparison_item_3"
-    ]
+    "perseus_item_ids": []
   },
   {
-    "id": "pattern_recognition_ab",
+    "id": "data_and_measurement",
     "domain": "math",
-    "subdomain": "Algebraic Thinking",
-    "label": "Pattern Recognition AB",
-    "prerequisites": ["shape_recognition"],
+    "subdomain": "Measurement and Data",
+    "label": "Data, Line Plots & Measurement",
+    "prerequisites": ["fractions_equivalence"],
     "indicators": [
-      "Recognizes a simple ABAB pattern",
-      "Extends an ABAB pattern by one element",
-      "Copies an ABAB pattern"
+      "Creates a line plot to display a data set of measurements in fractions",
+      "Solves problems by interpreting data in a line plot",
+      "Converts measurement units within the same system",
+      "Applies area and perimeter formulas to real-world problems"
     ],
-    "perseus_item_ids": [
-      "pattern_recognition_ab_item_1",
-      "pattern_recognition_ab_item_2",
-      "pattern_recognition_ab_item_3"
-    ]
+    "perseus_item_ids": []
   },
   {
-    "id": "pattern_recognition_abc",
+    "id": "expressions_and_patterns",
     "domain": "math",
-    "subdomain": "Algebraic Thinking",
-    "label": "Pattern Recognition ABC",
-    "prerequisites": ["pattern_recognition_ab"],
+    "subdomain": "Operations and Algebraic Thinking",
+    "label": "Expressions & Numerical Patterns",
+    "prerequisites": ["multi_digit_operations"],
     "indicators": [
-      "Recognizes a simple ABCABC pattern",
-      "Extends an ABCABC pattern by one element",
-      "Explains what comes next in an ABCABC pattern"
+      "Uses parentheses, brackets, or braces in numerical expressions",
+      "Evaluates expressions with multiple operations",
+      "Generates two numerical patterns and graphs them on a coordinate plane",
+      "Identifies a rule and extends a numerical pattern"
     ],
-    "perseus_item_ids": [
-      "pattern_recognition_abc_item_1",
-      "pattern_recognition_abc_item_2",
-      "pattern_recognition_abc_item_3"
-    ]
+    "perseus_item_ids": []
   },
   {
-    "id": "phoneme_awareness_initial_sounds",
+    "id": "main_idea_and_details",
     "domain": "language_literacy",
-    "subdomain": "Phonological Awareness",
-    "label": "Phoneme Awareness \u2014 Initial Sounds",
+    "subdomain": "Reading Informational Text",
+    "label": "Main Idea & Key Details",
     "prerequisites": [],
     "indicators": [
-      "Identifies the beginning sound of familiar words",
-      "Matches words that start with the same sound"
+      "Determines the main idea of a nonfiction passage",
+      "Identifies key details that support the main idea",
+      "Summarizes a passage without copying exact wording",
+      "Distinguishes main idea from topic sentence"
     ],
-    "perseus_item_ids": [
-      "phoneme_awareness_initial_sounds_item_1",
-      "phoneme_awareness_initial_sounds_item_2"
-    ]
+    "perseus_item_ids": []
   },
   {
-    "id": "rhyme_recognition",
+    "id": "text_evidence",
     "domain": "language_literacy",
-    "subdomain": "Phonological Awareness",
-    "label": "Rhyme Recognition",
-    "prerequisites": ["phoneme_awareness_initial_sounds"],
+    "subdomain": "Reading Informational Text",
+    "label": "Citing Text Evidence",
+    "prerequisites": ["main_idea_and_details"],
     "indicators": [
-      "Recognizes rhyming words",
-      "Produces a word that rhymes with a given word"
+      "Quotes accurately from a text to support an explanation",
+      "Draws inferences and supports them with textual evidence",
+      "Distinguishes between explicit information and inference",
+      "Selects the strongest evidence to support a claim"
     ],
-    "perseus_item_ids": [
-      "rhyme_recognition_item_1",
-      "rhyme_recognition_item_2"
-    ]
+    "perseus_item_ids": []
   },
   {
-    "id": "vocabulary_animal_names",
+    "id": "vocabulary_context_clues",
     "domain": "language_literacy",
-    "subdomain": "Vocabulary",
-    "label": "Vocabulary \u2014 Animal Names",
+    "subdomain": "Language and Vocabulary",
+    "label": "Vocabulary & Context Clues",
     "prerequisites": [],
     "indicators": [
-      "Identifies common animals by name",
-      "Points to a named animal when asked"
+      "Uses context clues to determine the meaning of an unknown word",
+      "Identifies Greek and Latin roots and uses them to decode meaning",
+      "Uses a dictionary or glossary to verify word meaning",
+      "Recognizes multiple-meaning words in context"
     ],
-    "perseus_item_ids": [
-      "vocabulary_animal_names_item_1",
-      "vocabulary_animal_names_item_2"
-    ]
+    "perseus_item_ids": []
   },
   {
-    "id": "vocabulary_color_names",
+    "id": "figurative_language",
     "domain": "language_literacy",
-    "subdomain": "Vocabulary",
-    "label": "Vocabulary \u2014 Color Names",
-    "prerequisites": [],
+    "subdomain": "Language and Vocabulary",
+    "label": "Figurative Language",
+    "prerequisites": ["vocabulary_context_clues"],
     "indicators": [
-      "Identifies common colors by name",
-      "Points to a named color when asked"
+      "Identifies and explains similes and metaphors in context",
+      "Interprets idioms and adages",
+      "Distinguishes literal from nonliteral language",
+      "Explains the effect of figurative language on meaning and tone"
     ],
-    "perseus_item_ids": [
-      "vocabulary_color_names_item_1",
-      "vocabulary_color_names_item_2"
-    ]
+    "perseus_item_ids": []
   },
   {
-    "id": "vocabulary_action_words",
+    "id": "text_structure",
     "domain": "language_literacy",
-    "subdomain": "Vocabulary",
-    "label": "Vocabulary \u2014 Action Words",
-    "prerequisites": ["vocabulary_animal_names"],
+    "subdomain": "Reading Informational Text",
+    "label": "Text Structure",
+    "prerequisites": ["main_idea_and_details"],
     "indicators": [
-      "Identifies action words (run, jump, eat, sleep)",
-      "Matches an action word to a pictured action"
+      "Identifies compare-and-contrast text structure and its signal words",
+      "Identifies cause-and-effect text structure and its signal words",
+      "Identifies problem-and-solution text structure",
+      "Explains how a text's structure helps the reader understand the content"
     ],
-    "perseus_item_ids": [
-      "vocabulary_action_words_item_1",
-      "vocabulary_action_words_item_2"
-    ]
+    "perseus_item_ids": []
   },
   {
-    "id": "letter_recognition_abcde",
+    "id": "opinion_writing",
     "domain": "language_literacy",
-    "subdomain": "Print Concepts and Alphabet Knowledge",
-    "label": "Letter Recognition \u2014 A, B, C, D, E",
+    "subdomain": "Writing",
+    "label": "Opinion & Argument Writing",
+    "prerequisites": ["text_evidence"],
+    "indicators": [
+      "States a clear opinion or claim in an introduction",
+      "Supports opinion with logically ordered reasons and evidence",
+      "Uses linking words to connect opinion and reasons",
+      "Provides a concluding statement that reinforces the opinion"
+    ],
+    "perseus_item_ids": []
+  },
+  {
+    "id": "matter_and_properties",
+    "domain": "approaches_to_learning",
+    "subdomain": "Physical Science",
+    "label": "Matter & Its Properties",
     "prerequisites": [],
     "indicators": [
-      "Identifies uppercase letters A through E",
-      "Matches uppercase to lowercase A\u2013E"
+      "Identifies substances by observable properties (hardness, reflectivity, solubility)",
+      "Provides evidence that matter is made of particles too small to be seen",
+      "Measures and graphs mass and volume to show conservation of matter",
+      "Distinguishes between physical and chemical changes"
     ],
-    "perseus_item_ids": [
-      "letter_recognition_abcde_item_1",
-      "letter_recognition_abcde_item_2"
-    ]
+    "perseus_item_ids": []
   },
   {
-    "id": "cause_effect_physical",
+    "id": "force_and_motion",
     "domain": "approaches_to_learning",
-    "subdomain": "Initiative and Curiosity",
-    "label": "Cause and Effect \u2014 Physical",
+    "subdomain": "Physical Science",
+    "label": "Forces & Motion",
     "prerequisites": [],
     "indicators": [
-      "Explores what happens when an object is manipulated",
-      "Repeats an action to produce a known effect"
+      "Explains that unbalanced forces cause changes in an object's motion",
+      "Predicts the effect of changing force or mass on an object's motion",
+      "Identifies contact forces (friction, normal) and noncontact forces (gravity, magnetism)",
+      "Describes Newton's Third Law with an everyday example"
     ],
-    "perseus_item_ids": [
-      "cause_effect_physical_item_1",
-      "cause_effect_physical_item_2"
-    ]
+    "perseus_item_ids": []
   },
   {
-    "id": "cause_effect_social",
+    "id": "ecosystems_food_webs",
     "domain": "approaches_to_learning",
-    "subdomain": "Initiative and Curiosity",
-    "label": "Cause and Effect \u2014 Social",
-    "prerequisites": ["cause_effect_physical"],
-    "indicators": [
-      "Notices that their actions affect others' reactions",
-      "Uses a social action to produce a desired response"
-    ],
-    "perseus_item_ids": [
-      "cause_effect_social_item_1",
-      "cause_effect_social_item_2"
-    ]
-  },
-  {
-    "id": "persistence_try_again",
-    "domain": "approaches_to_learning",
-    "subdomain": "Persistence and Attentiveness",
-    "label": "Persistence \u2014 Try Again After Failure",
+    "subdomain": "Life Science",
+    "label": "Ecosystems & Food Webs",
     "prerequisites": [],
     "indicators": [
-      "Attempts a task again after an initial failure",
-      "Seeks help or tries a different approach when stuck"
+      "Traces the movement of matter through a food web",
+      "Explains the roles of producers, consumers, and decomposers",
+      "Predicts what happens to an ecosystem when one population changes",
+      "Describes how energy flows from the sun through a food chain"
     ],
-    "perseus_item_ids": [
-      "persistence_try_again_item_1",
-      "persistence_try_again_item_2"
-    ]
+    "perseus_item_ids": []
   },
   {
-    "id": "curiosity_following",
+    "id": "earth_systems",
     "domain": "approaches_to_learning",
-    "subdomain": "Initiative and Curiosity",
-    "label": "Curiosity-Following \u2014 Self-Directed Exploration",
-    "prerequisites": [],
+    "subdomain": "Earth and Space Science",
+    "label": "Earth's Systems",
+    "prerequisites": ["ecosystems_food_webs"],
     "indicators": [
-      "Shows interest in novel objects or activities",
-      "Explores materials independently without prompting"
+      "Describes interactions among the geosphere, biosphere, hydrosphere, and atmosphere",
+      "Explains how water moves through the water cycle",
+      "Identifies how human activity affects Earth's resources",
+      "Analyzes data about changes to Earth's surface over time"
     ],
-    "perseus_item_ids": [
-      "curiosity_following_item_1",
-      "curiosity_following_item_2"
-    ]
+    "perseus_item_ids": []
   },
   {
-    "id": "turn_taking_awareness",
+    "id": "energy_transfer",
     "domain": "approaches_to_learning",
-    "subdomain": "Social and Emotional Development",
-    "label": "Turn-Taking Awareness",
-    "prerequisites": [],
+    "subdomain": "Physical Science",
+    "label": "Energy Transfer",
+    "prerequisites": ["force_and_motion"],
     "indicators": [
-      "Waits for their turn in a game or activity",
-      "Recognizes when it is someone else's turn"
+      "Provides evidence that energy can be transferred by sound, light, heat, and electric currents",
+      "Designs a solution that converts one form of energy to another",
+      "Explains how collisions transfer energy between objects",
+      "Describes the difference between conductors and insulators"
     ],
-    "perseus_item_ids": [
-      "turn_taking_awareness_item_1",
-      "turn_taking_awareness_item_2"
-    ]
+    "perseus_item_ids": []
   },
   {
-    "id": "sequence_understanding_first_then_last",
+    "id": "life_cycles_and_traits",
     "domain": "approaches_to_learning",
-    "subdomain": "Initiative and Curiosity",
-    "label": "Sequence Understanding \u2014 First/Then/Last",
-    "prerequisites": ["cause_effect_physical"],
+    "subdomain": "Life Science",
+    "label": "Life Cycles & Inherited Traits",
+    "prerequisites": ["ecosystems_food_webs"],
     "indicators": [
-      "Understands and follows a two-step sequence",
-      "Identifies what comes first and what comes last"
+      "Compares life cycles of different organisms",
+      "Distinguishes inherited traits from acquired traits",
+      "Explains how environmental factors influence the expression of traits",
+      "Constructs an argument that plants and animals have structures that support survival"
     ],
-    "perseus_item_ids": [
-      "sequence_understanding_first_then_last_item_1",
-      "sequence_understanding_first_then_last_item_2"
-    ]
+    "perseus_item_ids": []
   }
 ]

@@ -27,3 +27,13 @@ data/checkpoints/
 .vscode/
 
 # Local sentinels live in /tmp, not repo
+
+# Tooling / agent caches
+.superpowers/
+
+# Model checkpoints (artifacts, not code)
+checkpoints/
+
+# Test artifacts
+test-results/
+frontend/test-results/

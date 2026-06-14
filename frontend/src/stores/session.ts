@@ -36,6 +36,7 @@ interface SessionState {
   addReward: (r: RewardEvent) => void
   addXP: (amount: number) => void
   setStreak: (days: number) => void
+  setStats: (xp: number, streak: number) => void
   setGameState: (stars: number, level: string, multiplier: number) => void
   setScreenSample: (accuracy: number, miss: number, entropy: number) => void
   setQuestion: (concept: string, question: string) => void
@@ -88,6 +89,9 @@ export const useSession = create<SessionState>((set) => ({
 
   setStreak: (days) =>
     set({ streak: days }),
+
+  setStats: (xp, streak) =>
+    set({ xp, streak }),
 
   setGameState: (stars, level, multiplier) =>
     set({ totalStars: stars, level, multiplier }),

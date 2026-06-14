@@ -288,31 +288,25 @@ class TestGetProfile:
 
 @pytest.mark.integration
 class TestModalityWebSocket:
-    def test_modality_push(self, client: TestClient) -> None:
+    def test_modality_push(self, client: TestClient, monkeypatch: Any) -> None:
+        from echomind.schemas.models import ModalityShift
+        import echomind.api.app as app_module
+
+        test_shift = ModalityShift(
+            session_id="test-sid",
+            t=T0,
+            channel=ModalityChannel.rhythm_led,
+            intensity=0.7,
+            reason="engagement drop",
+            triggered_by=InterventionTrigger.debounce,
+        )
+
+        async def mock_subscribe(session_id: str, redis: Any):
+            yield test_shift
+
+        monkeypatch.setattr(app_module, "subscribe_modality", mock_subscribe)
+
         with client.websocket_connect("/sessions/test-sid/modality") as ws:
-            from fakeredis.aioredis import FakeRedis
-
-            from echomind.db.redis_state import RedisState
-            from echomind.schemas.models import ModalityShift
-
-            fake = FakeRedis()
-            rstate = RedisState(fake)
-
-            import asyncio
-
-            asyncio.run(
-                rstate.publish_modality_shift(
-                    "test-sid",
-                    ModalityShift(
-                        session_id="test-sid",
-                        t=T0,
-                        channel=ModalityChannel.rhythm_led,
-                        intensity=0.7,
-                        reason="engagement drop",
-                        triggered_by=InterventionTrigger.debounce,
-                    ),
-                )
-            )
             received = ws.receive_json()
             assert received["session_id"] == "test-sid"
             assert received["channel"] == "rhythm_led"

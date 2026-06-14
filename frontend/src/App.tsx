@@ -1,149 +1,174 @@
-import { useState } from 'react'
-import StartScreen from './screens/StartScreen'
-import PathScreen from './screens/PathScreen'
+import { useCallback, useEffect, useState } from 'react'
+import AppShell from './components/layout/AppShell'
+import NavSidebar from './components/layout/NavSidebar'
+import ConceptSidebar from './components/layout/ConceptSidebar'
+import DomainHub from './screens/DomainHub'
+import ConceptDetail from './screens/ConceptDetail'
 import LessonScreen from './screens/LessonScreen'
 import LessonComplete from './screens/LessonComplete'
-import ForestWorld from './screens/ForestWorld'
-import LearningView from './screens/LearningView'
-import Dashboard from './screens/Dashboard'
-import DomainHub, { type Domain } from './screens/DomainHub'
-import SnakePath from './screens/SnakePath'
-import { endSession, fetchSessionSummary } from './api/client'
+import { createSession, getChildMastery, getChildStats } from './api/client'
 import { useSession } from './stores/session'
+import {
+  DOMAINS,
+  DOMAIN_BY_CONCEPT,
+  conceptStatus,
+  type Domain,
+} from './data/curriculum'
 
-type View = 'start' | 'path' | 'domain-hub' | 'snake-path' | 'lesson' | 'lesson-complete' | 'forest' | 'learn' | 'dashboard'
+const CHILD_ID = 'child_mateo'
+const CHILD_NAME = 'Mateo'
+
+type LearnView = 'hub' | 'concept' | 'lesson' | 'complete'
 
 export default function App() {
-  const [view, setView] = useState<View>('start')
-  const [activeDomain, setActiveDomain] = useState<Domain | null>(null)
+  const { setSession, setStats } = useSession()
+  const [learnView, setLearnView] = useState<LearnView>('hub')
   const [activeConcept, setActiveConcept] = useState<string | null>(null)
-  const [lessonResult, setLessonResult] = useState<{ conceptId: string; correct: number; total: number } | null>(null)
-  const { sessionId, childId, reset, setSummary } = useSession()
+  const [mastery, setMastery] = useState<Record<string, string>>({})
+  const [lessonResult, setLessonResult] = useState<
+    { conceptId: string; correct: number; total: number } | null
+  >(null)
 
-  const handleStart = (_sid: string, _cid: string, mode: 'path' | 'forest' | 'learn' = 'path') =>
-    setView(mode === 'path' ? 'domain-hub' : mode)
+  // ── Bootstrap session + load Mateo's progress (replaces the old StartScreen) ──
+  const refreshData = useCallback(async () => {
+    const [m, s] = await Promise.all([getChildMastery(CHILD_ID), getChildStats(CHILD_ID)])
+    setMastery(m.mastery ?? {})
+    setStats(s.total_xp ?? 0, s.streak_days ?? 0)
+  }, [setStats])
 
-  const handleSelectDomain = (domain: Domain) => {
-    setActiveDomain(domain)
-    setView('snake-path')
-  }
+  useEffect(() => {
+    let active = true
+    // Load progress immediately so the hub shows data even if session creation is slow.
+    void refreshData()
+    ;(async () => {
+      try {
+        const { session_id } = await createSession(CHILD_ID)
+        if (active) setSession(session_id, CHILD_ID, CHILD_NAME)
+      } catch {
+        // Offline / server down: still render the shell with whatever loaded.
+        if (active) setSession('', CHILD_ID, CHILD_NAME)
+      }
+    })()
+    return () => { active = false }
+  }, [setSession, refreshData])
 
-  const handleSelectConcept = (conceptId: string) => {
+  const domainOf = (conceptId: string): Domain =>
+    (DOMAIN_BY_CONCEPT[conceptId]?.id ?? 'math')
+
+  // ── Navigation handlers ──
+  const goConcept = (conceptId: string) => {
     setActiveConcept(conceptId)
-    setView('lesson')
+    setLearnView('concept')
   }
+
+  const startLesson = () => setLearnView('lesson')
 
   const handleLessonComplete = (conceptId: string, correct: number, total: number) => {
     setLessonResult({ conceptId, correct, total })
-    setView('lesson-complete')
+    setLearnView('complete')
+    void refreshData()
+  }
+
+  const nextAvailableConcept = (fromConceptId: string): string | null => {
+    const dom = DOMAINS.find((d) => d.id === domainOf(fromConceptId))
+    if (!dom) return null
+    const idx = dom.concepts.findIndex((c) => c.id === fromConceptId)
+    for (let i = idx + 1; i < dom.concepts.length; i++) {
+      if (conceptStatus(dom.concepts[i], mastery) !== 'locked') return dom.concepts[i].id
+    }
+    return null
   }
 
   const handleKeepGoing = () => {
+    const next = lessonResult ? nextAvailableConcept(lessonResult.conceptId) : null
     setLessonResult(null)
-    setActiveConcept(null)
-    setView(activeDomain ? 'snake-path' : 'path')
-  }
-
-  const handleViewDashboard = async () => {
-    const sid = sessionId
-    if (sid) {
-      await endSession(sid).catch(() => {})
-      let attempts = 0
-      const poll = setInterval(async () => {
-        attempts++
-        const s = await fetchSessionSummary(sid)
-        if (s?.teacher_summary || attempts > 6) {
-          clearInterval(poll)
-          if (s?.teacher_summary) {
-            setSummary(
-              s.teacher_summary.text,
-              s.parent_update?.text ?? '',
-              s.teacher_summary.elof_mappings ?? {}
-            )
-          }
-        }
-      }, 2000)
+    if (next) {
+      setActiveConcept(next)
+      setLearnView('concept')
+    } else {
+      setActiveConcept(null)
+      setLearnView('hub')
     }
-    setView('dashboard')
   }
 
-  const handleEndFromPath = async () => {
-    if (sessionId) await endSession(sessionId).catch(() => {})
-    reset()
-    setView('start')
-  }
-
-  const handleEndFromLesson = () => {
+  const backToDomains = () => {
     setLessonResult(null)
     setActiveConcept(null)
-    setView(activeDomain ? 'snake-path' : 'path')
+    setLearnView('hub')
   }
 
-  return (
-    <>
-      {view === 'start' && <StartScreen onStart={handleStart} />}
+  const goHome = () => {
+    setActiveConcept(null)
+    setLearnView('hub')
+  }
 
-      {view === 'domain-hub' && (
-        <DomainHub
-          childId={childId ?? ''}
-          onSelectDomain={handleSelectDomain}
-          onBack={() => setView('path')}
-        />
-      )}
-
-      {view === 'snake-path' && activeDomain && (
-        <SnakePath
-          domain={activeDomain}
-          childId={childId ?? ''}
-          mastery={{}}
-          onSelectConcept={handleSelectConcept}
-          onBack={() => setView('domain-hub')}
-        />
-      )}
-
-      {view === 'path' && (
-        <PathScreen onSelectConcept={handleSelectConcept} onEnd={handleEndFromPath} />
-      )}
-
-      {view === 'lesson' && activeConcept && (
-        <LessonScreen
-          conceptId={activeConcept}
-          onComplete={handleLessonComplete}
-          onBack={handleEndFromLesson}
-        />
-      )}
-
-      {view === 'lesson-complete' && lessonResult && (
+  // ── Lesson complete ──
+  if (learnView === 'complete' && lessonResult) {
+    const dom = DOMAINS.find((d) => d.id === domainOf(lessonResult.conceptId))
+    return (
+      <AppShell crumb={dom?.shortName} narrow onHome={goHome}>
         <LessonComplete
-          childId={childId ?? ''}
           conceptId={lessonResult.conceptId}
           correctCount={lessonResult.correct}
           total={lessonResult.total}
-          xpEarned={lessonResult.correct * 10}
           onKeepGoing={handleKeepGoing}
-          onViewResults={() => void handleViewDashboard()}
+          onBackToDomains={backToDomains}
         />
-      )}
+      </AppShell>
+    )
+  }
 
-      {view === 'forest' && <ForestWorld onEnd={handleEndFromPath} />}
-      {view === 'learn' && <LearningView onEnd={handleEndFromPath} />}
-      {view === 'dashboard' && <Dashboard />}
+  // ── Lesson ──
+  if (learnView === 'lesson' && activeConcept) {
+    const dom = domainOf(activeConcept)
+    return (
+      <AppShell
+        crumb={DOMAINS.find((d) => d.id === dom)?.shortName}
+        onHome={goHome}
+        sidebar={
+          <ConceptSidebar
+            domainId={dom}
+            activeConceptId={activeConcept}
+            mastery={mastery}
+            skillsLabel="5 skills"
+            onSelect={goConcept}
+          />
+        }
+      >
+        <LessonScreen
+          conceptId={activeConcept}
+          onComplete={handleLessonComplete}
+          onBack={() => setLearnView('concept')}
+        />
+      </AppShell>
+    )
+  }
 
-      {view === 'dashboard' && (
-        <button
-          onClick={() => setView('path')}
-          style={{
-            position: 'fixed', top: 14, right: 80, zIndex: 200,
-            background: 'rgba(78,205,196,0.12)',
-            border: '1px solid var(--border)',
-            borderRadius: 9999, padding: '7px 16px',
-            fontFamily: 'var(--font-label)', fontSize: 12, color: 'var(--teal)',
-            cursor: 'pointer',
-          }}
-        >
-          Back to Learning
-        </button>
-      )}
-    </>
+  // ── Concept detail ──
+  if (learnView === 'concept' && activeConcept) {
+    const dom = domainOf(activeConcept)
+    return (
+      <AppShell
+        crumb={DOMAINS.find((d) => d.id === dom)?.shortName}
+        onHome={goHome}
+        sidebar={
+          <ConceptSidebar
+            domainId={dom}
+            activeConceptId={activeConcept}
+            mastery={mastery}
+            onSelect={goConcept}
+          />
+        }
+      >
+        <ConceptDetail conceptId={activeConcept} mastery={mastery} onStartLesson={startLesson} />
+      </AppShell>
+    )
+  }
+
+  // ── Domain hub (default) ──
+  return (
+    <AppShell onHome={goHome} sidebar={<NavSidebar active="learn" onNavigate={goHome} />}>
+      <DomainHub mastery={mastery} onSelectConcept={goConcept} />
+    </AppShell>
   )
 }

@@ -1,218 +1,293 @@
 import { useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { Check, X, GripVertical } from 'lucide-react'
 
-export interface GeneratedQuestion {
-  type: 'multiple_choice' | 'fill_blank' | 'true_false' | 'order_sequence'
-  prompt: string
-  options: string[]
-  correct_index: number | null
-  correct_order: number[] | null
-  explanation: string
+export interface QuestionData {
+  id: string
+  question_type: 'multiple_choice' | 'fill_in_blank' | 'true_false' | 'sequence'
+  question_text: string
+  choices: string[]
+  correct_answer: string
+  explanation?: string
+  hint?: string
 }
 
 interface Props {
-  question: GeneratedQuestion
-  onAnswer: (correct: boolean) => void
+  question: QuestionData
+  questionNumber: number
+  totalQuestions: number
+  conceptLabel: string
+  domainLabel: string
+  onAnswer: (isCorrect: boolean) => void
 }
 
-const optionBase = {
-  background: 'rgba(78,205,196,0.08)',
-  border: '1.5px solid var(--border)',
-  color: 'var(--cream)',
-}
+const ORDINALS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th']
 
-const optionCorrect = {
-  background: 'rgba(74,222,128,0.22)',
-  border: '2px solid var(--correct-flash)',
-  color: '#dfffe8',
-}
-
-const optionIncorrect = {
-  background: 'rgba(248,113,113,0.22)',
-  border: '2px solid var(--incorrect-flash)',
-  color: '#ffe0e0',
-}
-
-type Feedback = 'correct' | 'incorrect'
-
-function sameSequence(a: number[], b: number[]) {
-  return a.length === b.length && a.every((v, i) => v === b[i])
-}
-
+// NOTE: questionNumber / totalQuestions / conceptLabel / domainLabel remain in the
+// prop signature but are intentionally not rendered here — LessonScreen owns the
+// breadcrumb and "Question N of N" progress. They are not destructured to satisfy
+// noUnusedLocals.
 export default function QuestionCard({ question, onAnswer }: Props) {
-  const [selected, setSelected] = useState<number | null>(null)
-  const [sequence, setSequence] = useState<number[]>([])
-  const [feedback, setFeedback] = useState<Feedback | null>(null)
+  const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null)
+  const [sequenceOrder, setSequenceOrder] = useState<string[]>([])
+  const [checked, setChecked] = useState(false)
+  const [isCorrect, setIsCorrect] = useState(false)
 
-  const correctIndex = question.correct_index ?? 0
-  const correctOrder = question.correct_order ?? []
-  const complete = question.type === 'order_sequence' ? sequence.length === correctOrder.length : selected !== null
+  const { question_type, question_text, choices, correct_answer, explanation, hint } = question
 
-  const submitChoice = (idx: number) => {
-    if (complete || selected !== null) return
-    const correct = idx === correctIndex
-    setSelected(idx)
-    setFeedback(correct ? 'correct' : 'incorrect')
-    onAnswer(correct)
-  }
+  const norm = (s: string) => s.toLowerCase().trim()
 
-  const submitSequenceChoice = (idx: number) => {
-    if (complete || !question.correct_order) return
-    const next = [...sequence, idx]
-    setSequence(next)
+  // ── sequence helpers ───────────────────────────────────────────────────────
+  const isSequenceComplete = question_type === 'sequence' && sequenceOrder.length === choices.length
 
-    if (next.length === question.correct_order.length) {
-      const correct = sameSequence(next, question.correct_order)
-      setFeedback(correct ? 'correct' : 'incorrect')
-      onAnswer(correct)
+  const handleSequenceTap = (choice: string) => {
+    if (checked) return
+    if (sequenceOrder.includes(choice)) {
+      setSequenceOrder(sequenceOrder.filter((c) => c !== choice))
+    } else {
+      setSequenceOrder([...sequenceOrder, choice])
     }
   }
 
-  const optionStyle = (idx: number) => {
-    const base = optionBase
+  // ── check answer ───────────────────────────────────────────────────────────
+  const handleCheck = () => {
+    if (checked) {
+      // "Continue" pressed
+      onAnswer(isCorrect)
+      return
+    }
 
-    if (question.type === 'order_sequence' && complete) {
-      const pos = sequence.indexOf(idx)
-      if (pos >= 0) {
-        return correctOrder[pos] === idx ? optionCorrect : optionIncorrect
+    let correct = false
+    if (question_type === 'sequence') {
+      correct = norm(sequenceOrder.join(',')) === norm(correct_answer)
+    } else {
+      correct = norm(selectedAnswer ?? '') === norm(correct_answer)
+    }
+    setIsCorrect(correct)
+    setChecked(true)
+  }
+
+  const handleSkip = () => {
+    onAnswer(false)
+  }
+
+  // ── can submit? ────────────────────────────────────────────────────────────
+  const canSubmit =
+    checked ||
+    (question_type === 'sequence' ? isSequenceComplete : selectedAnswer !== null)
+
+  // ── option className builder (checked-state wins over selected) ─────────────
+  const optionClass = (choice: string): string => {
+    const cls = ['option']
+    if (checked) {
+      if (norm(choice) === norm(correct_answer)) {
+        cls.push('option--correct')
+      } else if (selectedAnswer === choice) {
+        cls.push('option--wrong')
       }
+    } else if (selectedAnswer === choice) {
+      cls.push('option--selected')
     }
-
-    if (selected !== null) {
-      if (idx === correctIndex) return optionCorrect
-      if (idx === selected && idx !== correctIndex) return optionIncorrect
-    }
-
-    return base
+    return cls.join(' ')
   }
 
-  const promptStyle = {
-    fontFamily: 'var(--font-display)',
-    fontWeight: 700,
-    fontSize: 'clamp(20px, 4vw, 30px)',
-    color: 'var(--cream)',
-    textAlign: 'center' as const,
-    lineHeight: 1.35,
-    margin: 0,
+  // letter circle content: Check on correct (after check), X on the wrong pick, else the letter/label
+  const letterContent = (choice: string, fallback: string) => {
+    if (checked) {
+      if (norm(choice) === norm(correct_answer)) return <Check size={15} />
+      if (selectedAnswer === choice) return <X size={15} />
+    }
+    return fallback
   }
 
-  const chipStyle = (idx: number) => ({
-    background: optionStyle(idx).background,
-    border: optionStyle(idx).border,
-    color: optionStyle(idx).color,
-    borderRadius: 18,
-    padding: question.type === 'true_false' ? '22px 18px' : '16px 14px',
-    fontFamily: 'var(--font-display)',
-    fontWeight: 700,
-    fontSize: question.type === 'true_false' ? 22 : 16,
-    cursor: complete ? 'default' : 'pointer',
-    transition: 'background 0.25s, border-color 0.25s, color 0.25s, transform 0.15s',
-    minHeight: question.type === 'true_false' ? 76 : 64,
-  })
-
+  // ── render options ─────────────────────────────────────────────────────────
   const renderOptions = () => {
-    const options = question.type === 'true_false' ? ['True', 'False'] : question.options
+    if (question_type === 'true_false') {
+      return (
+        <div className="stack gap-12" style={{ marginTop: 16 }}>
+          {(['True', 'False'] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              disabled={checked}
+              onClick={() => !checked && setSelectedAnswer(value)}
+              className={optionClass(value)}
+            >
+              <span className="option__letter">{letterContent(value, value.charAt(0))}</span>
+              <span>{value}</span>
+            </button>
+          ))}
+        </div>
+      )
+    }
 
+    if (question_type === 'sequence') {
+      return (
+        <div className="stack gap-12" style={{ marginTop: 16 }}>
+          {choices.map((choice) => {
+            const seqIdx = sequenceOrder.indexOf(choice)
+            const isOrdered = seqIdx >= 0
+            // After checking, an ordered item sitting in the wrong slot gets a red tint.
+            const wrongSlot =
+              checked && isOrdered && norm(correct_answer.split(',')[seqIdx] ?? '') !== norm(choice)
+            return (
+              <button
+                key={choice}
+                type="button"
+                disabled={checked}
+                onClick={() => handleSequenceTap(choice)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 14,
+                  width: '100%',
+                  textAlign: 'left',
+                  padding: '14px 16px',
+                  borderRadius: 'var(--r-lg)',
+                  border: `1.5px solid ${isOrdered ? 'var(--green)' : 'var(--border)'}`,
+                  background: wrongSlot
+                    ? 'var(--red-tint)'
+                    : isOrdered
+                      ? 'var(--green-tint)'
+                      : 'var(--surface)',
+                  color: 'var(--body)',
+                  cursor: checked ? 'default' : 'pointer',
+                  fontSize: 17,
+                  transition: 'border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease)',
+                }}
+              >
+                {isOrdered && (
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: 26,
+                      height: 26,
+                      flexShrink: 0,
+                      borderRadius: '50%',
+                      background: 'var(--surface-2)',
+                      border: '1.5px solid var(--border-strong)',
+                      color: 'var(--green-dark)',
+                      fontSize: 12,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {ORDINALS[seqIdx] ?? `${seqIdx + 1}`}
+                  </span>
+                )}
+                <span style={{ flex: 1 }}>{choice}</span>
+                <GripVertical size={18} style={{ color: 'var(--muted)', flexShrink: 0 }} />
+              </button>
+            )
+          })}
+        </div>
+      )
+    }
+
+    // multiple_choice and fill_in_blank — vertical list with letter circles
     return (
-      <div style={{
-        display: question.type === 'true_false' ? 'grid' : 'grid',
-        gridTemplateColumns: question.type === 'true_false' ? '1fr 1fr' : '1fr 1fr',
-        gap: 12,
-      }}>
-        {options.map((option, idx) => (
-          <motion.button
-            key={`${question.type}-${idx}`}
-            whileHover={!complete ? { scale: 1.03, y: -3 } : {}}
-            whileTap={!complete ? { scale: 0.96 } : {}}
-            onClick={() => question.type === 'order_sequence' ? submitSequenceChoice(idx) : submitChoice(idx)}
-            disabled={complete}
-            style={chipStyle(idx)}
-            aria-pressed={selected === idx || sequence.includes(idx)}
-          >
-            {option}
-          </motion.button>
-        ))}
+      <div className="stack gap-12" style={{ marginTop: 16 }}>
+        {choices.map((choice, index) => {
+          const letter = String.fromCharCode(65 + index)
+          return (
+            <button
+              key={choice}
+              type="button"
+              disabled={checked}
+              onClick={() => !checked && setSelectedAnswer(choice)}
+              className={optionClass(choice)}
+            >
+              <span className="option__letter">{letterContent(choice, letter)}</span>
+              <span>{choice}</span>
+            </button>
+          )
+        })}
       </div>
     )
   }
 
+  // ── feedback after check ─────────────────────────────────────────────────────
+  const renderFeedback = () => {
+    if (!checked) return null
+
+    if (isCorrect) {
+      return (
+        <div
+          aria-live="polite"
+          style={{
+            marginTop: 16,
+            display: 'flex',
+            gap: 10,
+            alignItems: 'flex-start',
+            color: 'var(--green-deep)',
+            fontSize: 15,
+            lineHeight: 1.5,
+          }}
+        >
+          <Check size={18} style={{ color: 'var(--green)', flexShrink: 0, marginTop: 2 }} />
+          <span>
+            <b style={{ color: 'var(--green-dark)' }}>Correct!</b>
+            {explanation && <span style={{ color: 'var(--body)' }}> {explanation}</span>}
+          </span>
+        </div>
+      )
+    }
+
+    return (
+      <div
+        aria-live="polite"
+        style={{
+          marginTop: 16,
+          display: 'flex',
+          gap: 10,
+          alignItems: 'flex-start',
+          color: 'var(--red)',
+          fontSize: 15,
+          lineHeight: 1.5,
+        }}
+      >
+        <X size={18} style={{ color: 'var(--red)', flexShrink: 0, marginTop: 2 }} />
+        <span>
+          <b>Correct answer: {correct_answer}</b>
+          {explanation && <span style={{ color: 'var(--body)' }}> {explanation}</span>}
+        </span>
+      </div>
+    )
+  }
+
+  // ── main render ────────────────────────────────────────────────────────────
   return (
-    <div style={{ position: 'relative' }}>
-      <AnimatePresence>
-        {feedback && (
-          <motion.div
-            key={feedback}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.35 }}
-            style={{
-              position: 'absolute',
-              inset: 0,
-              borderRadius: 24,
-              background: feedback === 'correct' ? 'var(--correct-flash)' : 'var(--incorrect-flash)',
-              pointerEvents: 'none',
-              zIndex: 3,
-            }}
-          />
-        )}
-      </AnimatePresence>
-
-      <div style={{
-        position: 'relative',
-        zIndex: 1,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 18,
-      }}>
-        <h2 style={promptStyle}>{question.prompt}</h2>
-
-        {question.type === 'fill_blank' && (
-          <div style={{
-            fontFamily: 'var(--font-label)',
-            color: 'var(--muted)',
-            textAlign: 'center',
-            fontSize: 14,
-          }}>
-            Tap the word that completes the sentence
-          </div>
-        )}
-
-        {question.type === 'order_sequence' && (
-          <div style={{
-            fontFamily: 'var(--font-label)',
-            color: 'var(--muted)',
-            textAlign: 'center',
-            fontSize: 14,
-          }}>
-            Tap the cards in the right order
-          </div>
-        )}
+    <div style={{ maxWidth: 720 }}>
+      <div className="card" style={{ padding: 28 }}>
+        <div style={{ fontSize: 26, fontWeight: 800, color: 'var(--ink)', lineHeight: 1.3 }}>
+          {question_text}
+        </div>
 
         {renderOptions()}
 
-        <AnimatePresence>
-          {feedback === 'incorrect' && (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.25 }}
-              aria-live="polite"
-              style={{
-                background: 'rgba(248,113,113,0.12)',
-                border: '1px solid rgba(248,113,113,0.28)',
-                borderRadius: 16,
-                padding: '14px 16px',
-                fontFamily: 'var(--font-label)',
-                color: '#ffe0e0',
-                lineHeight: 1.45,
-              }}
-            >
-              {question.explanation}
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {renderFeedback()}
+
+        {/* Actions */}
+        <div className="row gap-12" style={{ marginTop: 20 }}>
+          <button
+            type="button"
+            className="btn btn--primary btn--lg"
+            disabled={!canSubmit}
+            onClick={handleCheck}
+          >
+            {checked ? 'Continue' : 'Check Answer'}
+          </button>
+          <button type="button" className="btn btn--ghost btn--lg" onClick={handleSkip}>
+            Skip
+          </button>
+        </div>
+
+        {/* Echo hint */}
+        {hint && (
+          <div className="echo" style={{ marginTop: 20 }}>
+            <b>Echo:</b> {hint}
+          </div>
+        )}
       </div>
     </div>
   )

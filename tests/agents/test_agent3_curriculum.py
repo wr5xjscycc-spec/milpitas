@@ -63,15 +63,15 @@ class TestStartSession:
         profile = ChildProfile(
             child_id="child_1",
             concept_mastery={
-                "counting_1_5": MasteryStatus.mastered,
-                "counting_6_10": MasteryStatus.not_started,
+                "fractions_equivalence": MasteryStatus.mastered,
+                "decimal_place_value": MasteryStatus.not_started,
             },
             updated_at=datetime.now(timezone.utc),
         )
         queue = await agent.start_session("sess_2", profile)
 
-        assert "counting_1_5" not in queue.queue
-        assert "counting_6_10" in queue.queue
+        assert "fractions_equivalence" not in queue.queue
+        assert "decimal_place_value" in queue.queue
 
     @pytest.mark.asyncio
     async def test_returns_empty_queue_when_all_mastered(self, agent):

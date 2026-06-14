@@ -190,7 +190,7 @@ Both are generated with structured output via tool use, stored in the DB, and su
 EchoMind uses a two-layer gamification system:
 
 ### Session-Level Stars (GamificationEngine, Redis-backed)
-Real-time star rewards fire on grading events and are published via WebSocket to the frontend reward feed:
+Real-time star rewards fire on grading events and are published via WebSocket to the frontend:
 
 | Star Type | Trigger | Value |
 |---|---|---|
@@ -221,88 +221,36 @@ Per-session XP and streak are computed by Agent 4 at session end and written to 
 - **50 XP** per concept newly mastered this session (not double-counted across sessions)
 - **Streak** increments on consecutive calendar days; resets on gap
 
-### Duolingo-Style Celebrations (Frontend)
-- Correct answer → green flash + "+10 XP" float-up animation
-- Lesson complete → confetti burst + XP total
-- Concept mastered → Echo mascot spin + "You mastered it!"
-- Streak milestone (3, 7, 14 days) → full-screen `StreakCelebration` overlay
-
 ---
 
-## 5. Frontend — What the Child Sees
+## 5. Frontend — Screens and Components
 
-**Design system:** "Warm Midnight" — background #0E1027, teal #4ECDC4, peach #FFB085, amber #F4C842, sage #7EC8A4, rose #E8A0BF, cream #F5F0E8. Fonts: Quicksand (headings), Nunito Sans (body), Rubik (labels). All icons from lucide-react.
+### Navigation flow
+Start Screen → Domain Hub → Snake Path → Lesson Screen → Lesson Complete → Snake Path
 
-### Start Screen
-- EchoMind logo + Echo owl mascot
-- Name input → "Start Learning" button → routes to Domain Hub
-- Links to Forest World and Classic Mode
+### Screens
 
-### Domain Hub *(new)*
-- Three large cards: Mathematics, Language & Literacy, Approaches to Learning
-- Each card shows: domain icon, mastered count (e.g. "3 / 6 concepts"), flame + streak
-- Persistent bottom bar: flame icon + streak count, lightning + XP total
-- Tapping a card opens that domain's Snake Path
+**Start Screen** — Name input, routes to Domain Hub on submit.
 
-### Snake Path *(new)*
-- Vertically scrollable winding path, one circular node per concept (6 per domain)
-- Nodes connect with a curved line alternating left-right as you scroll
-- Node states:
+**Domain Hub** — Three domain cards (Mathematics, Language & Literacy, Approaches to Learning), each showing mastered concept count and current streak. Bottom bar shows streak and total XP. Tapping a card opens that domain's Snake Path.
 
-| State | Visual |
-|---|---|
-| Locked | Grey, padlock icon; tap shows unlock requirement |
-| Available | Domain-color glow, pulsing ring (framer-motion), tappable |
-| In Progress | Partial crown icon, XP progress visible |
-| Mastered | Gold filled crown, shimmer effect, tappable for review XP |
+**Snake Path** — Vertically scrollable winding path with one node per concept (6 per domain). Node states: locked (prerequisite not met), available (tappable), in_progress, mastered (tappable for review XP). Mastery values from `GET /children/{id}/mastery` map to node states (`not_started` → available, `learning` → in_progress, `mastered` → mastered, `review` → mastered/review).
 
-- Mastery statuses from the API (`not_started`, `learning`, `mastered`, `review`) map directly to node visual states
+**Lesson Screen** — Fetches 5 AI-generated questions from `POST /sessions/{sid}/questions` on mount. Renders each question via `QuestionCard`. Grades submitted after every answer. No lives or hearts — children attempt freely. After 5 questions calls `onComplete`.
 
-### Lesson Screen *(redesigned)*
-- Fetches 5 AI-generated questions from `POST /sessions/{sid}/questions` on mount
-- Renders each question with `QuestionCard` component — handles all 4 question types
-- On correct answer: `XPFloatUp` shows "+10 XP" float-up, grade submitted with `outcome: correct`
-- On wrong answer: Echo's explanation hint displayed (one sentence from question schema), grade submitted with `outcome: incorrect`
-- No hearts or lives — children can attempt freely
-- Progress bar (0 / 5 → 5 / 5)
-- After 5 questions: calls `onComplete(conceptId, correctCount, 5)`
+**Lesson Complete** — Shows XP earned this lesson, current streak from `/children/{id}/stats`, and milestone celebration if streak hits 3, 7, or 14 days. Routes back to Snake Path or to the teacher dashboard.
 
-### QuestionCard Component *(new)*
-- `multiple_choice`: 4 tappable text buttons, green/red flash on answer
-- `fill_blank`: sentence with `___` blank + 4 word chips below
-- `true_false`: two large buttons (True / False)
-- `order_sequence`: items displayed shuffled; child taps in sequence; checks against `correct_order`
-- After wrong answer: explanation text from Echo
+**Forest World** — Three interactive zones, each with 3 questions. Receives modality shift commands via WebSocket.
 
-### Lesson Complete Screen *(updated)*
-- Star rating (1–3 stars based on score)
-- Echo in celebrate pose
-- XP earned this lesson displayed
-- Current streak fetched from `/children/{id}/stats`; streak milestone overlay if 3, 7, or 14 days
-- "Keep Going" → back to Snake Path (re-fetches mastery)
-- "View Results" → teacher dashboard
+**Dashboard (Teacher View)** — Live engagement score, engagement chart, zone accuracy, ELOF domain progress, live reward feed, and Agent 4's teacher summary and parent update.
 
-### Forest World Screen
-- Full-screen illustrated forest
-- Three interactive zones: tree (counting), pond (shapes), cloud (size comparison)
-- 3 questions per zone; answering correctly marks the zone with a star
-- Receives modality shift overlays (color_flood, quiet_reset, character_led, rhythm_led) via WebSocket
+### Key components
 
-### Classic Mode Screen
-- Owl mascot, question text, 4 answer buttons in 2×2 grid
-- Star count, level, multiplier, engagement dots in HUD
-- Infinite question loop cycling across grades 1–5 subject areas
-- End Session button
+**QuestionCard** — Renders all 4 question types: `multiple_choice` (4 option buttons), `fill_blank` (sentence with word chips), `true_false` (True/False buttons), `order_sequence` (items tapped in sequence). Grades client-side from `correct_index` / `correct_order` in the question schema. Shows Echo's `explanation` field after a wrong answer.
 
-### Dashboard Screen (Teacher View)
-- Live engagement score with color coding
-- Line chart of engagement over the last 30 readings
-- Zone accuracy and miss rate progress bars
-- Active child name, level, star count, level progress bar
-- Live reward feed (stars arriving in real time via WebSocket)
-- Three ELOF domain progress bars
-- Teacher summary card (shows "Generating..." until session ends, then displays Agent 4's output)
-- Parent update section below teacher summary
+**XPFloatUp** — Animated "+N XP" that appears on correct answers.
+
+**StreakCelebration** — Full-screen overlay on streak milestones (3, 7, 14 days), auto-dismisses after 3 seconds.
 
 ---
 

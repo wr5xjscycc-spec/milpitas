@@ -174,24 +174,24 @@ class TestValidation:
 class TestConceptMeta:
     def test_all_18_concepts_have_meta(self):
         expected = {
-            "counting_1_5",
-            "counting_6_10",
-            "shape_recognition",
-            "size_comparison",
-            "pattern_recognition_ab",
-            "pattern_recognition_abc",
-            "phoneme_awareness_initial_sounds",
-            "rhyme_recognition",
-            "vocabulary_animal_names",
-            "vocabulary_color_names",
-            "vocabulary_action_words",
-            "letter_recognition_abcde",
-            "cause_effect_physical",
-            "cause_effect_social",
-            "persistence_try_again",
-            "curiosity_following",
-            "turn_taking_awareness",
-            "sequence_understanding_first_then_last",
+            "fractions_equivalence",
+            "decimal_place_value",
+            "multi_digit_operations",
+            "geometry_2d_shapes",
+            "data_and_measurement",
+            "expressions_and_patterns",
+            "main_idea_and_details",
+            "text_evidence",
+            "vocabulary_context_clues",
+            "figurative_language",
+            "text_structure",
+            "opinion_writing",
+            "matter_and_properties",
+            "force_and_motion",
+            "ecosystems_food_webs",
+            "earth_systems",
+            "energy_transfer",
+            "life_cycles_and_traits",
         }
 
         assert set(CONCEPT_META.keys()) == expected
@@ -200,22 +200,25 @@ class TestConceptMeta:
         for cid, meta in CONCEPT_META.items():
             assert "domain" in meta, f"{cid} missing domain"
             assert "goal" in meta, f"{cid} missing goal"
-            assert meta["domain"] in {"Mathematics", "Language & Literacy", "Approaches to Learning"}
+            assert meta["domain"] in {"Math", "ELA", "Science"}
 
 
 class TestPromptBuilding:
     def test_prompt_includes_concept_id_and_domain(self, agent):
-        prompt = agent._build_prompt("counting_1_5", "not_started", [], 5)
+        prompt = agent._build_prompt("fractions_equivalence", "not_started", [], 10)
 
-        assert "counting_1_5" in prompt
-        assert "Mathematics" in prompt
+        assert "fractions_equivalence" in prompt
+        assert "Math" in prompt
 
     def test_prompt_includes_prior_wrong_answers(self, agent):
-        prompt = agent._build_prompt("counting_1_5", "not_started", ["Which is 3?"], 5)
+        prompt = agent._build_prompt("fractions_equivalence", "not_started", ["Which is 3/4?"], 10)
 
-        assert "Which is 3?" in prompt
+        assert "Which is 3/4?" in prompt
 
     def test_prompt_clamps_age(self, agent):
-        prompt = agent._build_prompt("counting_1_5", "not_started", [], 10)
+        # Age is clamped to 9-11 range; passing 5 should give 9, passing 15 should give 11
+        prompt_low = agent._build_prompt("fractions_equivalence", "not_started", [], 5)
+        prompt_high = agent._build_prompt("fractions_equivalence", "not_started", [], 15)
 
-        assert "6" in prompt
+        assert "9" in prompt_low
+        assert "11" in prompt_high

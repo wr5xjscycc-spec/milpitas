@@ -24,6 +24,6 @@ class Settings(BaseSettings):
     llm_route_parent_update: str = "openai/gpt-oss-120b:free"
     llm_route_concept_sequencing: str = "openai/gpt-oss-120b:free"
     llm_route_intervention_disambiguation: str = "openai/gpt-oss-20b:free"
-    llm_route_question_generation: str = "anthropic/claude-haiku-4-5-20251001"
+    llm_route_question_generation: str = "openai/gpt-oss-120b:free"
 
     echomind_api_key: str = ""

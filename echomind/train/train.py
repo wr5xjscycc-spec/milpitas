@@ -66,6 +66,45 @@ def build_config(args: argparse.Namespace) -> TrainingConfig:
     return cfg
 
 
+def load_model(cfg: TrainingConfig) -> tuple:
+    device = torch.device(cfg.device or ("mps" if torch.backends.mps.is_available() else "cpu"))
+    tokenizer = AutoTokenizer.from_pretrained(cfg.model_name)
+    if tokenizer.pad_token is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    model = AutoModelForCausalLM.from_pretrained(
+        cfg.model_name,
+        torch_dtype=torch.float16,
+        low_cpu_mem_usage=True,
+    )
+    model.to(device)
+    model.train()
+    lora_config = LoraConfig(
+        r=cfg.lora_rank,
+        lora_alpha=cfg.lora_alpha,
+        target_modules=list(cfg.target_modules),
+        lora_dropout=0.1,
+        bias="none",
+        task_type="CAUSAL_LM",
+    )
+    return get_peft_model(model, lora_config), tokenizer
+
+
+def load_data(cfg: TrainingConfig, tokenizer: AutoTokenizer) -> DataLoader:
+    records = load_jsonl(cfg.data_path, cfg.max_train_samples)
+    dataset = Dataset.from_list(records)
+    tokenized = dataset.map(
+        lambda b: tokenize_fn(b, tokenizer, cfg.max_length),
+        batched=True,
+        remove_columns=dataset.column_names,
+    )
+    return DataLoader(
+        tokenized,
+        batch_size=cfg.batch_size,
+        shuffle=True,
+        collate_fn=default_data_collator,
+    )
+
+
 def load_jsonl(path: str, max_samples: int | None = None) -> list[dict]:
     records = []
     with open(path) as f:
@@ -83,7 +122,7 @@ def tokenize_fn(batch: dict, tokenizer: AutoTokenizer, max_length: int) -> dict:
         PROMPT_TEMPLATE.format(instruction=inst, input=inp, output=out)
         for inst, inp, out in zip(batch["instruction"], batch["input"], batch["output"])
     ]
-    enc = tokenizer(texts, truncation=True, max_length=max_length, padding=False)
+    enc = tokenizer(texts, truncation=True, max_length=max_length, padding="max_length")
     enc["labels"] = enc["input_ids"].copy()
     return enc
 
